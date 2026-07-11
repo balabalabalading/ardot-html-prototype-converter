@@ -70,7 +70,7 @@ Page
 ## 容器纪律
 
 - 所有主要区块使用 auto layout。
-- 页面自有容器使用清晰名称，例如 `TitleBar`、`FilterBar`、`ActionBar`、`Table`、`Pagination`、`FormArea`、`InfoCard`、`ReportArea`。
+- 页面自有容器使用清晰名称，例如 `TitleBar`、`FilterBar`、`ActionBar`、`Table`、`Pagination`、`FormArea`、`InfoCard`、`Section`、`ReportArea`。
 - 页面自有容器通常水平 padding 为 `0`、圆角为 `0`；但 `Content` 本身仍保留页面 padding。
 - 字段 label 不以中文或英文冒号结尾，除非它是业务正文段落而不是字段 label。
 - 结构必须可编辑。除非源页面确实只有截图，否则不要把有意义的页面区域做成截图。

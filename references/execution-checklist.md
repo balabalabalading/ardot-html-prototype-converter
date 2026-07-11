@@ -6,7 +6,7 @@
 
 - [ ] 已读取 `workflow.md`。
 - [ ] 已读取 `page-specs/common.md`。
-- [ ] 已读取当前页面类型对应规范。
+- [ ] 已根据页面主体确认页面类型并读取对应规范。
 - [ ] 已解析页面树并确认页面 path / 层级。
 - [ ] 已通过摘要方式解析页面树，未将整段 `document.js` 或全量 HTML 输出进上下文。
 - [ ] 已用 Playwright 或等价浏览器流程渲染 HTML。
@@ -32,7 +32,7 @@
 - [ ] 组件属性修改后已验证生效。
 - [ ] 表格使用直接的 table column 组件实例。
 - [ ] Table 容器设置 `clipsContent=true`。
-- [ ] 宽表没有被压缩到不可读。
+- [ ] 宽表所有列完整展示（Table/Content/PageFrame 适应内容），不裁剪列。
 
 ## 验证
 

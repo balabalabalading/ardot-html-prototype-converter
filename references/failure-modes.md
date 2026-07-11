@@ -90,9 +90,10 @@
 
 修复：
 
-- 根据渲染页面宽度或列宽总和设置 PageFrame/Content/Table。
-- PC 列表页的 `PaginationComponent` 仍保持宽度 `1160`。
-- 列总宽超过可视区域时，由 `Table` 裁剪溢出。
+- 将 `Table`、`Content`、`PageFrame` 的宽度都设为「适应内容」(`RESIZE_TO_FIT_WITH_IMPLICIT_SIZE`)，让宽表所有列完整展示，不裁剪、不手算列宽。
+- `Table` 的 `clipsContent=true` 仅用于裁剪 table column 组件默认行高（垂直方向），不要用于裁剪列（水平方向）。
+- PC 列表页的 `PaginationComponent` 仍保持宽度 `1160`；其他区块（TitleBar/FilterBar/ActionBar）也固定标准宽，左对齐，右侧留白可接受。
+- 列宽优先使用 element JSON 的 `w`，缺失时再根据相邻列 x 坐标或页面右边界推导，不编造。
 
 ## Manifest 混用
 
@@ -152,3 +153,32 @@
 - 确认 `Table.clipsContent=true`，避免默认行溢出可见。
 - 按列表页规范调整 Table 可见高度；紧凑后台列表页仍优先遵守 `276` 的默认高度规则。
 - 重新截图或在 manifest 中明确记录截图不是最终状态。
+
+误判警示：
+
+- `capture_layout` 报告「列 N 超出 Table bounds」是宽表/高表的预期 warning，因为 table column 实例（如 row=20 变体）本身高度（966）远大于 Table 容器（276）。这不等于占位行泄漏。
+- 只要 `Table.clipsContent=true`，超出 Table 高度的占位行会被容器裁剪，不会出现在可见区域。`clipsContent` 本就是为此设计。
+- 不要因此清空占位行文本，也不要试图改 table column 的 row 变体——这破坏组件默认状态且无必要。`componentProperties` 更新 VARIANT 属性（如 `row 行数`）会失败（报 "Expected one of 'VARIABLE_ALIAS' at .type"），只能依赖 `clipsContent` 裁剪。
+- 只有当 Table 可见区域确实露出了占位文本（如「项目名称」）时，才需要补齐可见行数据或调整 Table 高度；不要仅凭 `capture_layout` 的 bounds warning 就行动。
+
+## 为通过截图而隐藏真实结构
+
+表现：
+
+- 将真实按钮、字段、Table 或 table column 的 `width` / `height` 设为 `0`、`1` 等不可见尺寸。
+- 将真实 `Table` 压缩为不可见数据层，再新增自绘或展示层覆盖视觉效果。
+- 用 rectangle/text 叠加伪装本应由 Button、Input、Select、DatePicker、Pagination、table column 等组件承载的内容。
+- 截图看似接近源页面，但 Ardot 结构变成一套隐藏组件结构和一套可见自绘结构。
+
+风险：
+
+- 破坏可编辑性和组件复用。
+- 后续接手者会误读 manifest、节点命名和页面层级。
+- 截图验证失真，掩盖真正的布局、实例属性或可见区域问题。
+
+修复：
+
+- 立即停止扩大改动，不要继续添加视觉覆盖层。
+- 回读并检查当前节点的 `width`、`height`、`clipsContent`、auto layout、层级顺序、实例属性和可见区域。
+- 如果已经做了隐藏或覆盖，先向用户汇报已改动节点和影响范围，由用户决定是否回滚或手动修复。
+- 若仍无法定位组件为什么显示默认文案或空白，停止并向用户报告截图路径、异常节点 ID、已验证属性和最小复现步骤。

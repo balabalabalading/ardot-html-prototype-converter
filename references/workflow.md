@@ -26,6 +26,8 @@
 
 必须使用完整路径判断页面层级。不要只根据平铺页面名推断页面所属菜单。
 
+页面类型按主体结构判断：以输入和提交为主的是表单页；以 `InfoCard` 和业务 `Section` 为主的是详情页，包括同时包含配置项和独立业务列表的页面。
+
 先输出目标范围的 compact manifest，再按需深挖单页。不要把整段压缩 `data/document.js`、全量 HTML 或宽泛搜索结果直接灌入上下文。compact manifest 只保留本批需要的 `pageId`、`pageName`、URL/HTML 路径、完整菜单 path、页面类型和少量状态判断。
 
 ## 3. 选择小批量范围
@@ -52,6 +54,7 @@
 - element JSON 的节点数不是 0。
 - element JSON 或截图中能看到页面标题、筛选项、操作按钮、字段、表格列或业务内容。
 - 已捕获页面宽高，用于判断是否为宽表页面。
+- element JSON 的文本节点带 `x/y/w/h` 坐标，是还原布局的依据：按 y 坐标分组还原标题区/筛选区/操作区/表头/数据行/分页；列宽优先使用 `w`，缺失时再根据相邻列 x 坐标或页面右边界推导。
 
 如果渲染失败，先修复抓取流程，不要开始创建 Ardot 节点。
 
@@ -83,6 +86,17 @@
 
 样板页没有通过前，不要批量生成后续页面。
 
+## 6.5 建页时显式指定 pageId
+
+`batch_edit` 的 `document` binding 绑定的是 Ardot 当前选中的 page。如果在建页过程中有人（或 IDE）手动切换 page，`document` 会跟着变，导致 `I(document, ...)` 建的节点落到错误的 page。
+
+对策：
+
+- 建页时显式用目标 pageId 作为 parent，例如 `I("65:317", {type:"FRAME", ...})`，而不是 `I(document, ...)`。这样无论当前选中哪页，节点都会建到正确的 page。
+- `create_new_page` 的 `select` 参数只在 UI 层面选中新 page，不保证后续 `batch_edit` 的 `document` 上下文切换；不要依赖它定位新页。
+- 如果已经建错 page，用 `M(nodeId, targetPageId)` 把节点子树移到正确的 page。注意 `M()` 的目标必须是 pageId，不是 frameId。
+- 建页期间尽量不要手动切换 page；改用显式 pageId 后即使切换也不影响节点定位。
+
 ## 7. 批量构建
 
 样板页有效后，复用其结构生成同类页面。但每页的 label、列、数据和按钮仍必须来自该页面自己的渲染 JSON 或截图。
@@ -99,10 +113,10 @@
 - 页面区块符合所选页面类型规范。
 - 常用控件使用本地组件实例。
 - 表格使用 `Table -> table column 组件实例`。
-- 宽表可读，必要时由 Table 容器裁剪溢出。
+- 宽表所有列完整展示（Table/Content/PageFrame 适应内容），不裁剪列。
 - TitleBar 使用自身底部描边，而不是子节点模拟边框。
 
-需要生成或引用截图进行视觉验证。如果当前模型不能看图，也要记录截图路径，交给人工或后续可看图模型检查。
+需要生成或引用截图进行视觉验证。如果当前模型不能看图，用 `capture_layout`(parentId, problemsOnly:true) 做结构验证替代，并将截图路径记录到 manifest，注明视觉验证待人工或后续可看图模型检查。注意 `capture_layout` 报告 table column「超出 Table bounds」是列默认行高(如 966)大于 Table 高度(如 276)的预期 warning（垂直裁剪），非占位泄漏。
 
 ## 9. 记录交接状态
 
