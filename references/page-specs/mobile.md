@@ -36,7 +36,7 @@
 - 弹窗状态也创建完整 Screen，包含其背景页面、遮罩和弹窗内容；不要只保留悬空弹窗卡片。
 - Ardot page 名优先服从项目级命名约定；没有约定时保留源页面完整菜单 path，并在单系统文件中省略系统层级。
 
-移动端是 PC 单 PageFrame 规则的明确例外：从 page 根节点排除主组件为当前文件本地 `AnnotationLayer` 的批注实例后，可以包含多个 Screen，但不能散挂大量 rectangle/text。批注与 Screen 不建立结构关系。
+移动端使用独立的 Screen 状态模型：从 page 根节点排除主组件为当前文件本地 `AnnotationLayer` 的批注实例后，可以包含多个 Screen，但不能散挂大量 rectangle/text。PC 的单 PageFrame 与弹窗多 PageFrame 规则均以 PC 规范为准，不套用到移动端；批注与 Screen 不建立结构关系。
 
 ## Screen 结构
 

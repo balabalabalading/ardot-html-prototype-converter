@@ -1,4 +1,4 @@
 interface:
   display_name: "Ardot HTML 原型转换器"
-  short_description: "将 PC 与移动端 HTML/Axure 原型转换为可验证 Ardot 页面"
-  default_prompt: "使用 $ardot-html-prototype-converter 将 PC 或移动端 Axure/HTML 原型转换为可编辑、可验证的 Ardot 页面。"
+  short_description: "转换含 PC 弹窗状态与移动端长页的 Ardot 原型"
+  default_prompt: "使用 $ardot-html-prototype-converter 将 PC 或移动端 Axure/HTML 原型转换为可编辑、可验证的 Ardot 页面，并按规范处理 PC 弹窗状态。"

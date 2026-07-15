@@ -8,13 +8,13 @@
 
 - 将 Axure 或类似工具导出的 HTML 原型转换为 Ardot 可编辑页面。
 - 审查或修复散节点、空壳页面、组件误用、表格结构错误或移动端裁切问题。
-- 为 PC 系统建立一致的 PageFrame/sidepanel/table column 结构。
+- 为 PC 系统建立一致的 PageFrame/sidepanel/table column 结构，并在同一 page 平铺真实弹窗状态。
 - 为移动端按真实交互状态取证，在同一 Ardot page 中平铺完整 Screen，并保留连续长页。
 
 ## 核心能力
 
 - 先通过 Playwright 或等价浏览器流程渲染源原型，再从 element JSON 和截图重建。
-- 先判断平台：PC 使用单 `PageFrame`；移动端允许多个 `Screen/<状态>` 横向平铺。
+- 先判断平台：PC 普通页使用单 `PageFrame`，弹窗页允许多个完整 `PageFrame/<状态>` 横向平铺；移动端允许多个 `Screen/<状态>` 横向平铺。
 - 移动端按状态隔离取证，过滤隐藏祖先节点，支持初始状态、并排状态稿和交互状态。
 - 移动端 Screen 固定项目视口宽度、内容撑高，不滚动、不裁切；超长页面按 Section 截图验证。
 - 页面使用 auto layout 和当前 Ardot 文件中的本地适配组件，不直接搬运 DOM 绝对坐标。
@@ -46,6 +46,7 @@ ardot-html-prototype-converter/
 │       ├── pc-form-page.md
 │       ├── pc-detail-page.md
 │       ├── pc-report-page.md
+│       ├── pc-dialog.md
 │       └── mobile.md
 ├── scripts/
 │   ├── audit_public_repo.js
@@ -104,13 +105,13 @@ A Codex Skill for converting Axure/HTML exports into editable, verifiable Ardot 
 
 - Convert Axure or similar HTML prototype exports into editable Ardot pages.
 - Review or repair scattered nodes, empty shells, component misuse, incorrect tables, and clipped mobile screens.
-- Apply the PC `PageFrame + sidepanel + Content` structure and table-column composition.
+- Apply the PC `PageFrame + sidepanel + Content` structure, table-column composition, and same-page dialog-state layout.
 - Capture real mobile states, lay complete screens side by side, and preserve continuous long pages.
 
 ## Core Capabilities
 
 - Render source HTML in a browser before rebuilding from element JSON and screenshots.
-- Route by platform: one `PageFrame` for PC; multiple `Screen/<state>` frames may coexist on a mobile Ardot page.
+- Route by platform: ordinary PC pages use one `PageFrame`, while dialog pages may lay out complete `PageFrame/<state>` frames side by side; multiple `Screen/<state>` frames may coexist on a mobile Ardot page.
 - Isolate mobile states, exclude hidden-ancestor nodes, and support initial, source-region, and interaction recipes.
 - Keep mobile screens at the project viewport width with content-driven height, no scroll container, and no clipping; use Section screenshots for long-page evidence.
 - Use auto layout and local Ardot adapter components instead of copying DOM coordinates.

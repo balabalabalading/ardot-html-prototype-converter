@@ -73,6 +73,8 @@
 
 至少输出页面级 element JSON 和截图，包含非零节点、业务文本、页面宽高及文本 `x/y/w/h`。表格列宽优先使用节点 `w`，缺失时再根据相邻 x 或页面右边界推导。
 
+页面存在弹窗时，默认态和每个真实可达弹窗态分别保存截图或等价状态证据。弹窗态只需证明弹窗标题、字段、提示、按钮、样例值和层级，不要求重复提取默认态的完整背景业务文本。
+
 ### 移动端状态证据
 
 先编写状态配方，再逐状态输出：
@@ -116,7 +118,7 @@ out/annotations/<pageId>.json
 5. 从当前页面或状态证据填入字段、按钮、样例数据和区块顺序。
 6. 完成结构、语义和视觉验证。
 
-排除 page 根节点中主组件为当前文件本地 `AnnotationLayer` 的实例后，PC 创建唯一 `PageFrame -> sidepanel instance + Content`，移动端横向平铺 `Screen/<状态>`。已有批注实例原样保留，不生成、修改、移动、删除或读取其文字推断业务状态。
+排除 page 根节点中主组件为当前文件本地 `AnnotationLayer` 的实例后，PC 普通页创建唯一 `PageFrame -> sidepanel instance + Content`；存在真实弹窗状态时，按 `pc-dialog.md` 横向平铺完整 `PageFrame/<状态>`。移动端横向平铺 `Screen/<状态>`。已有批注实例原样保留，不生成、修改、移动、删除或读取其文字推断业务状态。
 
 `batch_edit` 的 `document` binding 会跟随当前选中 page。始终显式指定 pageId；如果建错位置，用 `M(nodeId, targetPageId)` 移动完整子树。
 
@@ -154,7 +156,9 @@ out/annotations/<pageId>.json
 
 ### PC 追加项
 
-- 排除根节点 `AnnotationLayer` 实例后，page 根节点只有一个 PageFrame，Sidebar 为实例，Content 为普通 frame。
+- 排除根节点 `AnnotationLayer` 实例后，普通 page 根节点只有一个 PageFrame；有弹窗状态时只包含合法的 `PageFrame/<状态>`。每个 PageFrame 的 Sidebar 为实例，Content 为普通 frame。
+- 宽表默认态保持完整列；弹窗态使用宽度 `1208` 的空 Content，并为 ModalLayer 启用「忽略自动布局」使其叠加在 Content 上，不继承宽表 PageFrame 宽度。
+- 只有具备源弹窗证据、有效 ModalLayer 和可见 Dialog 的弹窗态允许 Content 为空；普通状态仍执行完整业务内容检查。
 - 表格使用 `Table -> table column`，宽表不压缩或横向裁切。
 - TitleBar 使用自身底部描边。
 
@@ -170,7 +174,7 @@ out/annotations/<pageId>.json
 
 ## 9. Manifest 与交接
 
-PC 可继续使用既有页面级 manifest。移动端使用状态级 manifest v2，状态只允许：
+PC 单 PageFrame 页面可继续使用既有页面级 manifest；存在弹窗状态时，在页面记录中增加 `pc-dialog.md` 定义的可选 `states[]`。移动端使用状态级 manifest v2，状态只允许：
 
 `not_started`、`rendered`、`sample_ready`、`completed`、`needs_rebuild`、`blocked`。
 

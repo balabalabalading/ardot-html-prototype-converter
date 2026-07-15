@@ -5,7 +5,7 @@
 ## 目录
 
 - 通用：跳过浏览器渲染、绝对坐标散堆、组件与命名、Manifest 和上下文控制。
-- PC：TitleBar、table column、宽表、分页和 sidepanel。
+- PC：TitleBar、table column、宽表、弹窗状态、分页和 sidepanel。
 - 移动端：空页误通过、固定设备高度、状态串台、长页截图和模板误复用。
 
 ## 跳过 HTML 渲染
@@ -118,6 +118,23 @@
 - `Table` 的 `clipsContent=true` 仅用于裁剪 table column 组件默认行高（垂直方向），不要用于裁剪列（水平方向）。
 - PC 列表页的 `PaginationComponent` 仍保持宽度 `1160`；其他区块（TitleBar/FilterBar/ActionBar）也固定标准宽，左对齐，右侧留白可接受。
 - 列宽优先使用 element JSON 的 `w`，缺失时再根据相邻列 x 坐标或页面右边界推导，不编造。
+
+## PC 弹窗状态复制宽表 PageFrame
+
+表现：
+
+- 为展示弹窗直接复制宽表默认态，导致弹窗 PageFrame 继承远大于标准视口的宽度。
+- 弹窗状态重复保留完整 Table、筛选器和正文，画布难以评审且证据重复。
+- Dialog、Scrim 或 ModalLayer 单独悬挂在 page 根节点，与对应页面状态脱离。
+- 为简化结构，把普通页面也改成空 Content 后标记完成。
+
+修复：
+
+- 保留宽表 `PageFrame/默认` 作为完整页面证据。
+- 独立创建 `PageFrame/<弹窗状态>`，使用外部宽度 `1208`、水平 padding `24`、垂直 padding `0` 的空 Content，不复制默认态业务节点。
+- 将 ModalLayer 作为对应 PageFrame 的直接子节点，并启用 Ardot 的「忽略自动布局」属性，使它叠加在 Content 上且不参与 Sidebar 与 Content 的主体 auto layout。
+- 逐状态保存源截图和 Ardot PageFrame 截图，只对照弹窗标题、字段、提示、按钮、样例值和层级。
+- 只有 `kind=dialog` 且同时存在源弹窗证据、有效 ModalLayer 和可见 Dialog 时允许 Content 为空；其他空 Content 一律失败。
 
 ## Manifest 混用
 

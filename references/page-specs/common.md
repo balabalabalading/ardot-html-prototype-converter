@@ -22,6 +22,15 @@ Page
   AnnotationLayer instance...  可选
 ```
 
+PC 存在真实弹窗状态时：
+
+```text
+Page
+  PageFrame/默认
+  PageFrame/<弹窗状态>...
+  AnnotationLayer instance...  可选
+```
+
 移动端：
 
 ```text
@@ -32,7 +41,8 @@ Page
 ```
 
 - `AnnotationLayer` 只按主组件为当前文件本地同名组件的实例识别；不按节点名称模糊匹配。根结构、业务文本和语义校验忽略该实例及其全部后代。
-- PC page 排除 `AnnotationLayer` 实例后只保留一个 `PageFrame`。
+- PC 普通 page 排除 `AnnotationLayer` 实例后只保留一个 `PageFrame`。只有浏览器证据能够证明真实弹窗状态时，才允许改为多个 `PageFrame/<状态>`；所有状态从左到右平铺，默认间距 `80`，并遵循 `pc-dialog.md`。
+- PC 多状态 page 中，每个 PageFrame 都有自己的 Sidebar 实例和普通 Content frame。弹窗态的 `ModalLayer` 必须位于对应 PageFrame 内并启用「忽略自动布局」；根节点下独立的 Dialog、Scrim 或 ModalLayer 不合法。
 - 移动端排除 `AnnotationLayer` 实例后允许根节点平铺多个 `Screen/<状态>`，但每个 Screen 内仍必须有普通 `Content` frame。
 - Converter 原样保留已有 `AnnotationLayer` 实例，不生成、修改、移动或删除，也不根据批注文字推断业务内容或交互状态。裸 `Text`、Rectangle 或普通 Frame 不属于批注例外。
 - page、PageFrame、Screen 或 Content 下不得散挂大量 rectangle/text；使用命名区块和 auto layout 组织。

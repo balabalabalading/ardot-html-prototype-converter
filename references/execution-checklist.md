@@ -18,6 +18,7 @@
 ## 编辑 Ardot 前：PC
 
 - [ ] 已确认页面主体类型并读取 PC 列表、表单、详情或报表规范。
+- [ ] 页面存在真实弹窗状态时已追加读取 `page-specs/pc-dialog.md`，并为默认态和每个弹窗态保存独立源证据。
 - [ ] 已确认 element JSON 和页面截图存在且有内容。
 - [ ] 已确认所需 sidepanel 与本地组件存在；不存在时先建立样板或组件。
 
@@ -44,9 +45,12 @@
 
 ## 建页过程中：PC
 
-- [ ] 排除主组件为当前文件本地 `AnnotationLayer` 的根节点实例后，page 根节点只有一个 `PageFrame`。
-- [ ] `PageFrame` 由 sidepanel 实例和普通 `Content` frame 组成。
+- [ ] 排除主组件为当前文件本地 `AnnotationLayer` 的根节点实例后，普通 page 根节点只有一个 `PageFrame`；弹窗 page 根节点只包含合法的 `PageFrame/<状态>`。
+- [ ] 每个 `PageFrame` 都有自己的 sidepanel 实例和普通 `Content` frame；Dialog、Scrim 或 ModalLayer 未悬挂在 page 根节点。
 - [ ] `Content` 垂直 padding 为 `0`，水平 padding 为 `24`，可行时将水平 padding 绑定 `spacing-xl`。
+- [ ] 宽表默认态保持适应内容；弹窗态未复制默认态 Content，使用外部宽度 `1208` 的空 Content，PageFrame 宽度为 sidepanel 实际宽度加 `1208`。
+- [ ] 弹窗态的 ModalLayer 位于对应 PageFrame 内并已启用「忽略自动布局」，能够叠加在 Content 上且不参与主体 auto layout；遮罩范围和 Dialog 层级与源状态一致。
+- [ ] 只有具有源弹窗证据、有效 ModalLayer 和可见 Dialog 的 `kind=dialog` 状态使用空 Content；普通状态未使用该例外。
 - [ ] 页面自有容器 padding 为 `0`、圆角为 `0`，除非页面类型规范另有说明。
 - [ ] TitleBar 使用自身底部描边，没有 `BottomBorder` 子节点。
 - [ ] label 不包含 `:` 或 `：`。
@@ -78,6 +82,8 @@
 ## 验证：PC
 
 - [ ] 已验证 page root、PageFrame、Sidebar、Content、页面类型区块及适用的 Table/Pagination。
+- [ ] 弹窗 page 已逐状态验证并截图；默认态检查完整业务内容，弹窗态只对照弹窗标题、字段、提示、按钮、样例值和层级。
+- [ ] 弹窗 page 的 manifest 页面记录包含可选 `states[]`，每个状态都有 `kind`、`pageFrameId`、源截图、Ardot 截图和结构/语义/视觉结果。
 - [ ] Sidebar 是组件实例，Content 是普通 frame。
 - [ ] 列表/报表表格子节点是 table column 实例，且可见区域没有默认占位文本。
 - [ ] PC 列表页 PaginationComponent 宽度为 `1160`。
@@ -97,7 +103,7 @@
 ## 交接
 
 - [ ] 每完成一个 PC 页面或移动端状态都立即更新系统 manifest。
-- [ ] PC 记录 PageFrame、Content 和 sidepanel；移动端记录 Screen ID、状态配方及状态级证据路径。
+- [ ] PC 普通页记录 PageFrame、Content 和 sidepanel；PC 弹窗页追加记录各 PageFrame 状态及状态级证据；移动端记录 Screen ID、状态配方及状态级证据路径。
 - [ ] 记录页面类型、素材、结构/语义/视觉验证和已知限制。
 - [ ] manifest 状态、页面文档、系统总览和实际 Ardot 节点一致。
 - [ ] 公开发布 Skill 仓库前，`scripts/audit_public_repo.js` 已运行通过。
