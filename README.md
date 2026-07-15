@@ -18,6 +18,8 @@
 - 移动端按状态隔离取证，过滤隐藏祖先节点，支持初始状态、并排状态稿和交互状态。
 - 移动端 Screen 固定项目视口宽度、内容撑高，不滚动、不裁切；超长页面按 Section 截图验证。
 - 页面使用 auto layout 和当前 Ardot 文件中的本地适配组件，不直接搬运 DOM 绝对坐标。
+- 根节点的本地 `AnnotationLayer` 批注实例可原样保留，并从业务结构与语义校验中排除。
+- 多页面批次逐页完成构建、回读、截图和 Manifest 更新，避免跨页节点失效后集中返工。
 - Manifest v2 只有在结构、语义和视觉三层验证通过后才允许标记 `completed`。
 
 详细平台规则位于 `references/page-specs/`；`SKILL.md` 只负责平台路由和硬规则。
@@ -47,6 +49,7 @@ ardot-html-prototype-converter/
 │       └── mobile.md
 ├── scripts/
 │   ├── audit_public_repo.js
+│   ├── probe_mobile_regions.js
 │   ├── render_mobile_states.js
 │   ├── summarize_mobile_states.js
 │   └── validate_mobile_manifest.js
@@ -61,7 +64,7 @@ ardot-html-prototype-converter/
 使用 $ardot-html-prototype-converter 将 PC 或移动端 Axure/HTML 原型转换为可编辑、可验证的 Ardot 原型。
 ```
 
-Agent 会先读取 `SKILL.md`，再按平台和页面类型加载必要的 workflow、规范、检查清单和失败模式。移动端状态配置与 Manifest 可从 `assets/` 模板开始，通用脚本通过 CLI 参数接收项目路径，不包含项目专属页面 ID 或业务字段。
+Agent 会先读取 `SKILL.md`，再按平台和页面类型加载必要的 workflow、规范、检查清单和失败模式。移动端可先用 `probe_mobile_regions.js` 区分业务区域与批注占宽，再从 `assets/` 模板建立状态配置与 Manifest；通用脚本通过 CLI 参数接收项目路径，不包含项目专属页面 ID 或业务字段。
 
 ## 本地项目隔离
 
@@ -111,6 +114,8 @@ A Codex Skill for converting Axure/HTML exports into editable, verifiable Ardot 
 - Isolate mobile states, exclude hidden-ancestor nodes, and support initial, source-region, and interaction recipes.
 - Keep mobile screens at the project viewport width with content-driven height, no scroll container, and no clipping; use Section screenshots for long-page evidence.
 - Use auto layout and local Ardot adapter components instead of copying DOM coordinates.
+- Preserve root-level local `AnnotationLayer` instances while excluding them from business structure and semantic validation.
+- Complete each page's build, readback, screenshot, and Manifest update before switching to the next page in a batch.
 - Mark Manifest v2 pages `completed` only after structure, semantics, and visuals all pass.
 
 Detailed rules live in `references/page-specs/`; `SKILL.md` contains routing and hard requirements only.

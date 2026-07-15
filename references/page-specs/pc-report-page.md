@@ -10,7 +10,7 @@
 2. `FilterBar`
 3. `ReportArea`
 
-`Content` 是普通 frame，四周 padding 为 `24`。内部区块水平 padding 为 `0`，圆角为 `0`。
+`Content` 是普通 frame，垂直 padding 必须为 `0`，水平 padding 为 `24`。内部区块水平 padding 为 `0`，圆角为 `0`。
 
 ## TitleBar
 

@@ -44,6 +44,67 @@ function nonEmptyFile(root, relativePath, label) {
   return file;
 }
 
+function uint24LE(buffer, offset) {
+  return buffer[offset] | (buffer[offset + 1] << 8) | (buffer[offset + 2] << 16);
+}
+
+function imageDimensions(file) {
+  const buffer = fs.readFileSync(file);
+  if (buffer.length >= 24 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
+    return {format: 'png', width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20)};
+  }
+  if (buffer.length >= 30 && buffer.toString('ascii', 0, 4) === 'RIFF'
+    && buffer.toString('ascii', 8, 12) === 'WEBP') {
+    const chunk = buffer.toString('ascii', 12, 16);
+    if (chunk === 'VP8X') {
+      return {format: 'webp', width: uint24LE(buffer, 24) + 1, height: uint24LE(buffer, 27) + 1};
+    }
+    if (chunk === 'VP8L' && buffer[20] === 0x2f) {
+      const width = 1 + (buffer[21] | ((buffer[22] & 0x3f) << 8));
+      const height = 1 + ((buffer[22] >> 6) | (buffer[23] << 2) | ((buffer[24] & 0x0f) << 10));
+      return {format: 'webp', width, height};
+    }
+    if (chunk === 'VP8 ' && buffer.length >= 30) {
+      return {
+        format: 'webp',
+        width: buffer.readUInt16LE(26) & 0x3fff,
+        height: buffer.readUInt16LE(28) & 0x3fff,
+      };
+    }
+  }
+  if (buffer.length >= 4 && buffer[0] === 0xff && buffer[1] === 0xd8) {
+    let offset = 2;
+    while (offset + 9 < buffer.length) {
+      if (buffer[offset] !== 0xff) {
+        offset += 1;
+        continue;
+      }
+      const marker = buffer[offset + 1];
+      if ([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(marker)) {
+        return {format: 'jpeg', height: buffer.readUInt16BE(offset + 5), width: buffer.readUInt16BE(offset + 7)};
+      }
+      if (marker === 0xd8 || marker === 0xd9) {
+        offset += 2;
+        continue;
+      }
+      const length = buffer.readUInt16BE(offset + 2);
+      if (length < 2) break;
+      offset += length + 2;
+    }
+  }
+  throw new Error(`不支持或无法解析图片尺寸: ${file}`);
+}
+
+function verifyImageEvidence(root, relativePath, label, minimumWidth) {
+  const file = nonEmptyFile(root, relativePath, label);
+  const dimensions = imageDimensions(file);
+  if (!Number.isFinite(dimensions.width) || !Number.isFinite(dimensions.height)
+    || dimensions.width < minimumWidth || dimensions.height < 100) {
+    throw new Error(`${label} 尺寸异常: ${dimensions.width}x${dimensions.height}，至少应为 ${minimumWidth}x100`);
+  }
+  return file;
+}
+
 function stateMap(config) {
   if (!config) return null;
   const pages = config.pages || config;
@@ -98,10 +159,10 @@ function hasVisualNode(nodes) {
   return nodes.some((node) => node.img || node.image || node.type === 'image');
 }
 
-function verifySourceEvidence(root, state, label) {
+function verifySourceEvidence(root, state, label, viewportWidth) {
   const source = state.source || {};
   const jsonFile = nonEmptyFile(root, source.elementJson, `${label} source.elementJson`);
-  nonEmptyFile(root, source.screenshot, `${label} source.screenshot`);
+  verifyImageEvidence(root, source.screenshot, `${label} source.screenshot`, viewportWidth);
   const evidence = readJson(jsonFile, `${label} element JSON`);
   const nodes = Array.isArray(evidence.nodes) ? evidence.nodes : [];
   const businessTextCount = Number.isFinite(evidence.businessTextCount)
@@ -117,11 +178,14 @@ function verifySourceEvidence(root, state, label) {
   return {businessTextCount, sourceType};
 }
 
-function verifyArdotEvidence(root, state, label) {
+function verifyArdotEvidence(root, state, label, viewportWidth) {
   const ardot = state.ardot || {};
   const sections = Array.isArray(ardot.sectionScreenshots) ? ardot.sectionScreenshots : [];
-  if (ardot.screenshot) nonEmptyFile(root, ardot.screenshot, `${label} ardot.screenshot`);
-  sections.forEach((file, index) => nonEmptyFile(root, file, `${label} ardot.sectionScreenshots[${index}]`));
+  if (ardot.screenshot) verifyImageEvidence(root, ardot.screenshot, `${label} ardot.screenshot`, viewportWidth);
+  const sectionMinimumWidth = Math.max(100, Math.floor(viewportWidth / 2));
+  sections.forEach((file, index) => verifyImageEvidence(
+    root, file, `${label} ardot.sectionScreenshots[${index}]`, sectionMinimumWidth,
+  ));
   if (!ardot.screenshot && sections.length === 0) throw new Error(`${label} 缺少 Ardot 截图证据`);
   if (Number.isFinite(ardot.height) && ardot.height > 2000 && sections.length === 0) {
     throw new Error(`${label} 高度 ${ardot.height}px，必须提供 sectionScreenshots`);
@@ -141,11 +205,11 @@ function verifyCompletedState(root, manifest, state, label, screenIds) {
   if (!widthMatches) throw new Error(`${label} Screen 宽度必须等于 viewport.width=${manifest.viewport.width}`);
   if (verification.clipsContent !== false) throw new Error(`${label} verification.clipsContent 必须为 false`);
   if (verification.scrollContainer !== false) throw new Error(`${label} verification.scrollContainer 必须为 false`);
-  const sourceEvidence = verifySourceEvidence(root, state, label);
+  const sourceEvidence = verifySourceEvidence(root, state, label, manifest.viewport.width);
   if (sourceEvidence.businessTextCount > 0 && verification.semantic !== true) {
     throw new Error(`${label} 有业务文本但未通过语义验证`);
   }
-  verifyArdotEvidence(root, state, label);
+  verifyArdotEvidence(root, state, label, manifest.viewport.width);
 }
 
 function main() {

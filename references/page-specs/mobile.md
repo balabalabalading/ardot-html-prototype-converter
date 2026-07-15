@@ -31,10 +31,12 @@
 - 一个真实业务状态对应一个 `Screen/<状态>`。
 - 同一 page 的 Screen 从左到右平铺，默认间距 `80`。
 - 只创建浏览器证据能够证明的状态，不根据文件名补造状态。
+- 多个源页面分别显示同一导航或 Tab 的不同选中项时，默认视为兄弟页面，不合并成一个 Axure 页的多个 Screen；可以抽取共享导航的独立选中态组件。
+- `documentWidth` 或最右侧 widget 超过视口宽度时，先排除产品批注和说明稿。只有业务节点或真实交互证据跨出视口，才能据此新增 `source-region` 状态。
 - 弹窗状态也创建完整 Screen，包含其背景页面、遮罩和弹窗内容；不要只保留悬空弹窗卡片。
 - Ardot page 名优先保留源页面的完整菜单 path。
 
-移动端是 PC 单 PageFrame 规则的明确例外：page 根节点可以包含多个 Screen，但不能散挂大量 rectangle/text。
+移动端是 PC 单 PageFrame 规则的明确例外：从 page 根节点排除主组件为当前文件本地 `AnnotationLayer` 的批注实例后，可以包含多个 Screen，但不能散挂大量 rectangle/text。批注与 Screen 不建立结构关系。
 
 ## Screen 结构
 
@@ -113,6 +115,8 @@ out/annotations/<pageId>.json
 - 在 manifest 记录接口限制和实际配置策略。
 - 不得复制实例后继续使用原组件或原页面的子节点 ID。
 
+`descendants` 返回 `potentialIssues` 或“后代未找到”时，先用 `batch_read(resolveInstances=true)` 检查实例中的实际可见文字，再结合截图决定是否失败；告警本身不是覆盖失败的充分证据。文本覆盖能够生效也不代表嵌套 SVG 可以替换，图标状态应优先使用独立组件或在组件化前放入正确 SVG。
+
 ## 模板复用
 
 - 同类页面先比较状态 key、业务文本、关键节点、字段顺序、按钮和区块顺序。
@@ -128,6 +132,7 @@ out/annotations/<pageId>.json
 - Section 截图必须覆盖从正文开始到操作区结束的全部内容。
 - manifest 记录 `sectionFrameIds`、`sectionScreenshots` 和无法整页截图的原因。
 - 对 manifest 关键证据优先逐节点截图；如果批量截图，必须使用工具返回的 nodeId → path 映射，不能按请求顺序猜文件名。
+- 不用 Ardot page ID 作为 Screen 截图失败后的降级目标；page 截图可能是空白小图。Screen ID 不可解析时，先恢复当前页面上下文并重新读取节点。
 
 ## 状态配方接口
 
@@ -188,6 +193,12 @@ actions 只允许：
 ## 通用脚本
 
 ```bash
+node <skill>/scripts/probe_mobile_regions.js \
+  --project-root . \
+  --base-url http://127.0.0.1:8765/ \
+  --page-manifest out/pages_manifest.json \
+  --page-id source-page-id
+
 node <skill>/scripts/render_mobile_states.js \
   --project-root . \
   --base-url http://127.0.0.1:8765/ \
@@ -214,5 +225,6 @@ node <skill>/scripts/validate_mobile_manifest.js \
 - 动态状态不混入隐藏节点。
 - 可见字段、按钮、样例数据和区块顺序不缺失。
 - 图标为真实 SVG，本地组件实例可编辑。
+- 组件覆盖告警已通过实例实际值验证，不以 `potentialIssues` 单独判定失败。
 - 长页整页或 Section 截图覆盖完整。
 - `capture_layout`、语义对照和视觉检查全部通过。

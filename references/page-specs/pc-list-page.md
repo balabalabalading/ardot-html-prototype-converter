@@ -12,7 +12,7 @@
 4. `Table`
 5. `Pagination`
 
-`Content` 自身四周 padding 为 `24`，应绑定 `spacing-xl`。上述五个内部区块水平 padding 为 `0`，圆角为 `0`。
+`Content` 自身垂直 padding 必须为 `0`，水平 padding 为 `24`，可行时绑定 `spacing-xl`。上述五个内部区块水平 padding 为 `0`，圆角为 `0`。
 
 ## TitleBar
 

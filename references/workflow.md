@@ -19,6 +19,7 @@
 开始建页前确认：
 
 - HTML 原型目录可通过 HTTP 服务访问。
+- 已实际检查本地 HTTP 地址可返回页面，并能成功启动 Playwright/Chromium；不要等到状态抓取时才发现端口绑定或浏览器权限问题。
 - 页面树来源存在，例如 `data/document.js`。
 - 目标 Ardot 文件、系统专用 manifest 路径和当前文件权限明确。
 - 已根据渲染宽度、导航和页面主体判断 PC 或移动端。
@@ -92,6 +93,8 @@ out/annotations/<pageId>.json
 
 如果渲染失败、状态无法复现或业务证据为空，先修复抓取流程，不创建 Ardot 节点。
 
+在 macOS 沙箱或受限运行环境中，本地端口绑定和 Chromium 启动可能分别因权限失败。先保留原始错误，再按当前运行环境申请必要授权；不要绕过浏览器证据直接开始建页。
+
 ## 5. 检查 Ardot 文件
 
 编辑前读取 editor state、组件库、变量和现有页面。组件 ID 仅在当前文件内有效。
@@ -111,13 +114,29 @@ out/annotations/<pageId>.json
 5. 从当前页面或状态证据填入字段、按钮、样例数据和区块顺序。
 6. 完成结构、语义和视觉验证。
 
-PC 创建唯一 `PageFrame -> sidepanel instance + Content`。移动端在 page 根节点横向平铺 `Screen/<状态>`，状态间距和 Screen 结构按 `mobile.md`。
+排除 page 根节点中主组件为当前文件本地 `AnnotationLayer` 的实例后，PC 创建唯一 `PageFrame -> sidepanel instance + Content`，移动端横向平铺 `Screen/<状态>`。已有批注实例原样保留，不生成、修改、移动、删除或读取其文字推断业务状态。
 
 `batch_edit` 的 `document` binding 会跟随当前选中 page。始终显式指定 pageId；如果建错位置，用 `M(nodeId, targetPageId)` 移动完整子树。
+
+### 多页面单页事务
+
+批量转换时不要先用 `select: false` 创建一组空 page，再在切换上下文后统一补建。部分 Ardot MCP 会在跨页切换后无法继续解析较早页面的 Screen 或 PageFrame 节点。
+
+每个页面按一个可回滚事务完成：
+
+1. 创建 page 时使用 `select: true`。
+2. 立即创建并填充该页的 PageFrame 或 Screen。
+3. 在切换 page 前窄范围回读关键节点；组件实例用 `resolveInstances=true` 验证可见覆盖。
+4. 对该页执行 `capture_layout`，再对 PageFrame、Screen 或业务 Section 截图；不要用 page ID 代替画面节点截图。
+5. 校验截图尺寸与实际可见内容，立即更新 manifest。
+6. 完成后再创建下一页。
+
+重建既有页面时先保留旧页。只有替代页通过结构、语义和视觉验证后，才删除本轮明确创建的废弃页；不要按名称批量删除不确定来源的页面。
 
 ## 7. 批量构建与模板复用
 
 - 同类页面可以复用已通过样板的结构，但每页或每状态的 label、字段、数据和按钮仍来自自己的源证据。
+- 多页批次复用的是样板结构，不复用“先建空页、批末统一取证”的生命周期；每页仍按单页事务完成。
 - 只有状态清单、业务文本、关键节点和区块顺序一致时才允许复用完整页面模板。
 - 复制可复用组件时，在创建实例或 Copy 操作内完成后代覆盖；不要用原组件或原页面的旧子节点 ID 修改副本。
 - 源主体确实是不可拆分复合图片时，不编造结构；在 manifest 标记 `composite-image`，保存截图并重建可靠的可见业务结构。
@@ -126,23 +145,25 @@ PC 创建唯一 `PageFrame -> sidepanel instance + Content`。移动端在 page 
 
 ### 共同验收
 
-- 结构：根节点、Content、区块、组件实例和 auto layout 正确。
+- 结构：先排除根节点 `AnnotationLayer` 本地组件实例及其后代，再检查根节点、Content、区块、组件实例和 auto layout 正确。
 - 语义：源状态的字段、按钮、样例数据和区块顺序均有对应内容。
 - 视觉：检查 Ardot 截图中的布局、溢出、字体、图标和可读性。
 - `capture_layout` 只是结构证据；空页面也可能无布局问题，不能单独标记完成。
 
 ### PC 追加项
 
-- page 根节点只有一个 PageFrame，Sidebar 为实例，Content 为普通 frame。
+- 排除根节点 `AnnotationLayer` 实例后，page 根节点只有一个 PageFrame，Sidebar 为实例，Content 为普通 frame。
 - 表格使用 `Table -> table column`，宽表不压缩或横向裁切。
 - TitleBar 使用自身底部描边。
 
 ### 移动端追加项
 
+- 排除根节点 `AnnotationLayer` 实例后，page 根节点只包含真实状态的 Screen。
 - 每个 Screen 宽度等于 manifest 视口宽度，高度由内容撑开。
 - Screen 与 Content 均 `clipsContent=false`，不创建纵向滚动容器。
 - 操作栏、TabBar 和底部安全区位于完整正文之后。
 - 每个状态都有源证据和 Ardot 整页截图或 Section 截图。
+- Ardot 截图的目标是 PageFrame、Screen 或业务 Section；截图文件必须具有合理画布尺寸且不是空白、透明或明显截断的画面。
 - 超过截图工具限制的长页保持一个连续 Screen，只按 Section 分段取证。
 
 ## 9. Manifest 与交接
@@ -154,5 +175,7 @@ PC 可继续使用既有页面级 manifest。移动端使用状态级 manifest v
 只有全部状态通过结构、语义和视觉验证后，页面才能标记 `completed`。每完成一个页面或状态立即更新 manifest，并记录 Ardot file ID、page ID、根 frame/Screen ID、组件映射、源证据、Ardot 截图、限制和下一步。
 
 优先运行 `scripts/validate_mobile_manifest.js` 做确定性检查；不要等整批完成后再补交接数据。
+
+项目需要额外验收时，应先运行通用验证器，再追加项目专属检查；不要复制出一个缺少 `contentNonEmpty`、截图尺寸或状态级证据约束的弱化验证器。
 
 如果修改的是准备公开发布的 Skill 仓库，再运行 `scripts/audit_public_repo.js`。本地默认检查已跟踪文件和未忽略的未跟踪文件；CI 使用 `--tracked-only`，任何项目专属内容都必须在提交前移回本地项目目录。

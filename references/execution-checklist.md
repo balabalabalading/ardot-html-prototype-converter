@@ -9,6 +9,7 @@
 - [ ] 已解析页面树并确认完整 page path / 层级。
 - [ ] 已通过摘要方式解析页面树，未将整段 `document.js` 或全量 HTML 输出进上下文。
 - [ ] 已用 Playwright 或等价浏览器流程渲染 HTML。
+- [ ] 已确认本地 HTTP 地址和 Playwright/Chromium 在当前权限环境中可实际运行；失败时已保留错误并处理授权，而不是跳过渲染。
 - [ ] 已确认目标 Ardot file ID、文件名、组件库和变量。
 - [ ] 已记录当前 Ardot 文件的最小组件映射。
 - [ ] 已确认系统专用 manifest 路径。
@@ -32,17 +33,20 @@
 
 ## 建页过程中：通用
 
+- [ ] 多页面批次按单页事务执行：`select: true` 创建、构建、回读、布局检查、截图、更新 manifest 后才切换下一页。
+- [ ] 未先用 `select: false` 批量创建空 page，也未把跨页验证集中拖到批次末尾。
 - [ ] 页面区块使用 auto layout，不按 DOM 绝对坐标散堆业务节点。
+- [ ] 已有根节点 `AnnotationLayer` 本地组件实例保持原样；未生成、修改、移动、删除或读取其文字推断业务状态。
 - [ ] 常用控件使用当前文件的本地适配组件实例。
-- [ ] 组件属性或后代覆盖修改后已验证生效。
+- [ ] 组件属性或后代覆盖修改后已通过 `resolveInstances=true` 的实际值和截图验证；未把 `potentialIssues` 告警直接当作失败。
 - [ ] 没有复制页面后继续依赖旧实例的子节点 ID。
 - [ ] 图标使用真实 SVG，不使用空 frame 占位。
 
 ## 建页过程中：PC
 
-- [ ] page 根节点只有一个 `PageFrame`。
+- [ ] 排除主组件为当前文件本地 `AnnotationLayer` 的根节点实例后，page 根节点只有一个 `PageFrame`。
 - [ ] `PageFrame` 由 sidepanel 实例和普通 `Content` frame 组成。
-- [ ] `Content` padding 为 `24`，可行时绑定 `spacing-xl`。
+- [ ] `Content` 垂直 padding 为 `0`，水平 padding 为 `24`，可行时将水平 padding 绑定 `spacing-xl`。
 - [ ] 页面自有容器 padding 为 `0`、圆角为 `0`，除非页面类型规范另有说明。
 - [ ] TitleBar 使用自身底部描边，没有 `BottomBorder` 子节点。
 - [ ] label 不包含 `:` 或 `：`。
@@ -52,7 +56,7 @@
 ## 建页过程中：移动端
 
 - [ ] 一个 Axure 页面只对应一个 Ardot page。
-- [ ] page 根节点只包含本页真实状态的 `Screen/<状态>`，状态横向排列且间距一致。
+- [ ] 排除主组件为当前文件本地 `AnnotationLayer` 的根节点实例后，page 根节点只包含本页真实状态的 `Screen/<状态>`，状态横向排列且间距一致。
 - [ ] 每个 Screen 宽度等于项目视口，默认 375；高度由内容撑开，不固定为设备高度。
 - [ ] Screen 顺序为 `StatusBar -> NavBar -> Content -> 可选 ActionBar/TabBar -> SafeArea`。
 - [ ] `Screen` 与 `Content` 均 `clipsContent=false`，不存在滚动容器和隐藏业务区块。
@@ -64,7 +68,9 @@
 ## 验证：通用
 
 - [ ] 使用窄范围读取；只需要少量属性时没有读取整页。
+- [ ] 根结构、业务文本和语义校验已排除 `AnnotationLayer` 实例及其后代；裸 Text、Rectangle 或普通 Frame 未被误当成批注例外。
 - [ ] 已生成或引用 Ardot 截图用于视觉检查。
+- [ ] 截图目标是 PageFrame、Screen 或业务 Section，不是 page ID；截图尺寸合理，且不是空白、透明或明显截断的画面。
 - [ ] 已对照源证据检查字段、按钮、样例数据、区块顺序和文本溢出。
 - [ ] `capture_layout` 仅作为结构辅助，未单独作为完成依据。
 - [ ] 结构、语义、视觉验证均通过后才标记 `completed`。
@@ -86,6 +92,7 @@
 - [ ] 超过 2000px 的状态已生成业务 Section 截图证据，Ardot Screen 未拆开。
 - [ ] 模板复用已由各状态结构和业务文本证据支持。
 - [ ] Manifest v2 验证器运行通过。
+- [ ] 项目专属验证没有替代或弱化通用 `validate_mobile_manifest.js`，而是在通用验证通过后追加检查。
 
 ## 交接
 
@@ -95,3 +102,4 @@
 - [ ] manifest 状态、页面文档、系统总览和实际 Ardot 节点一致。
 - [ ] 公开发布 Skill 仓库前，`scripts/audit_public_repo.js` 已运行通过。
 - [ ] 明确写出下一位 agent 的具体下一步。
+- [ ] 重建产生重复页面时，仅在替代页完成三重验证后删除本轮明确创建的废弃页。
