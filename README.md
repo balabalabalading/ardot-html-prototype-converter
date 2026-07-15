@@ -2,32 +2,38 @@
 
 中文 | [English](#english)
 
-一个用于将 Axure/HTML 原型导出物转换为可编辑 Ardot 原型文件的 Codex Skill。它把项目实践中沉淀的转换流程、页面规范、执行检查清单和失败模式固化为可复用的 agent 工作流。
+一个将 Axure/HTML 原型导出物转换为可编辑、可验证 Ardot 原型的 Codex Skill。它同时支持 PC 后台页面和移动端多状态长页，包含浏览器取证、结构化重建、组件复用与 Manifest 验证流程。
 
 ## 适用场景
 
 - 将 Axure 或类似工具导出的 HTML 原型转换为 Ardot 可编辑页面。
-- 审查或修复已有 Ardot 原型中散节点、未使用组件、表格结构错误等问题。
-- 让能力较弱的 agent 按固定 SOP 执行原型转换，减少遗漏步骤。
-- 为不同系统的后台管理页面建立一致的页面结构和验证标准。
+- 审查或修复散节点、空壳页面、组件误用、表格结构错误或移动端裁切问题。
+- 为 PC 系统建立一致的 PageFrame/sidepanel/table column 结构。
+- 为移动端按真实交互状态取证，在同一 Ardot page 中平铺完整 Screen，并保留连续长页。
 
-## 核心规则
+## 核心能力
 
-- 必须先用 Playwright 或等价浏览器流程渲染 HTML 原型，再根据 element JSON 和截图重建页面。
-- 不把 DOM 绝对坐标直接搬到 Ardot；最终页面必须使用容器、auto layout 和组件实例。
-- 每个页面根节点只保留一个 `PageFrame`。
-- Sidebar 使用当前 Ardot 文件中的 sidepanel 组件实例。
-- `Content` 保持普通 frame，PC 页面默认 padding 为 `24`。
-- 表格使用 `Table -> table column 组件实例`，并设置 `clipsContent=true`。
-- 页面规范按类型拆分：PC 列表页、表单页、详情页、报表页、移动端占位规范。
+- 先通过 Playwright 或等价浏览器流程渲染源原型，再从 element JSON 和截图重建。
+- 先判断平台：PC 使用单 `PageFrame`；移动端允许多个 `Screen/<状态>` 横向平铺。
+- 移动端按状态隔离取证，过滤隐藏祖先节点，支持初始状态、并排状态稿和交互状态。
+- 移动端 Screen 固定项目视口宽度、内容撑高，不滚动、不裁切；超长页面按 Section 截图验证。
+- 页面使用 auto layout 和当前 Ardot 文件中的本地适配组件，不直接搬运 DOM 绝对坐标。
+- Manifest v2 只有在结构、语义和视觉三层验证通过后才允许标记 `completed`。
+
+详细平台规则位于 `references/page-specs/`；`SKILL.md` 只负责平台路由和硬规则。
 
 ## 目录结构
 
 ```text
 ardot-html-prototype-converter/
+├── .github/workflows/public-repo-audit.yml
+├── .gitignore
 ├── SKILL.md
-├── agents/
-│   └── openai.yaml
+├── agents/openai.yaml
+├── assets/
+│   ├── audit-policy.template.json
+│   ├── mobile-states.template.json
+│   └── mobile-manifest-v2.template.json
 ├── references/
 │   ├── workflow.md
 │   ├── execution-checklist.md
@@ -39,18 +45,47 @@ ardot-html-prototype-converter/
 │       ├── pc-detail-page.md
 │       ├── pc-report-page.md
 │       └── mobile.md
+├── scripts/
+│   ├── audit_public_repo.js
+│   ├── render_mobile_states.js
+│   ├── summarize_mobile_states.js
+│   └── validate_mobile_manifest.js
 └── LICENSE
 ```
 
 ## 使用方式
 
-在支持 Codex Skills 的环境中，将本仓库放入 skills 目录，然后在任务中调用：
+将本仓库放入 Codex skills 目录，然后调用：
 
 ```text
-使用 $ardot-html-prototype-converter 将 Axure HTML 原型转换为可编辑的 Ardot 原型。
+使用 $ardot-html-prototype-converter 将 PC 或移动端 Axure/HTML 原型转换为可编辑、可验证的 Ardot 原型。
 ```
 
-Agent 会先读取 `SKILL.md`，再根据任务类型按需读取 `references/` 下的 SOP、页面规范、执行检查清单和失败模式。
+Agent 会先读取 `SKILL.md`，再按平台和页面类型加载必要的 workflow、规范、检查清单和失败模式。移动端状态配置与 Manifest 可从 `assets/` 模板开始，通用脚本通过 CLI 参数接收项目路径，不包含项目专属页面 ID 或业务字段。
+
+## 本地项目隔离
+
+公开 Skill 仓库只保存通用规则、脚本和占位模板。真实 Axure HTML、业务字段、项目 ID、截图和转换证据默认保存在仓库外：
+
+```text
+<local-project-root>/
+  Axure HTML 导出物
+  scripts/mobile_states.json
+  out/pages_manifest.json
+  out/elements/<pageId>/<state>.json
+  out/screenshots/<pageId>/<state>.png
+  out/ardot_manifest_<system>.json
+```
+
+所有转换脚本通过 `--project-root <local-project-root>` 访问该目录。临时项目也可以放入本仓库的 `.local/projects/<project-key>/`，但 `.local/` 已被 Git 整体忽略。
+
+将 `assets/audit-policy.template.json` 复制为 `.local/audit-policy.json`，在 `blockedTerms`、`blockedRegexes` 和 `blockedPaths` 中登记只属于本地项目的敏感内容。发布前运行：
+
+```text
+node scripts/audit_public_repo.js --repo-root .
+```
+
+审计器不会在输出中显示匹配到的敏感文本。GitHub Actions 会对公开分支和 Pull Request 执行不含本地词表的通用审计。
 
 ## 许可
 
@@ -60,56 +95,48 @@ Agent 会先读取 `SKILL.md`，再根据任务类型按需读取 `references/` 
 
 ## English
 
-A Codex Skill for converting Axure/HTML prototype exports into editable Ardot prototype files. It packages a reusable workflow, page specifications, execution checklist, and failure-mode guide distilled from real HTML-to-Ardot conversion work.
+A Codex Skill for converting Axure/HTML exports into editable, verifiable Ardot prototypes. It supports both PC admin pages and multi-state, content-driven mobile screens, including browser evidence capture, structured reconstruction, component reuse, and Manifest validation.
 
 ## Use Cases
 
 - Convert Axure or similar HTML prototype exports into editable Ardot pages.
-- Review or repair Ardot prototype pages with scattered nodes, missing component usage, or incorrect table structure.
-- Help less capable agents follow a strict SOP and avoid missing critical conversion steps.
-- Keep backend management prototypes consistent across systems.
+- Review or repair scattered nodes, empty shells, component misuse, incorrect tables, and clipped mobile screens.
+- Apply the PC `PageFrame + sidepanel + Content` structure and table-column composition.
+- Capture real mobile states, lay complete screens side by side, and preserve continuous long pages.
 
-## Core Rules
+## Core Capabilities
 
-- Render the HTML prototype with Playwright or an equivalent browser workflow before rebuilding pages from element JSON and screenshots.
-- Do not copy DOM absolute coordinates directly into Ardot; final pages must use containers, auto layout, and component instances.
-- Each page root should contain only one `PageFrame`.
-- Sidebar must use a sidepanel component instance from the current Ardot file.
-- `Content` remains a normal editable frame. PC pages use `24` padding by default.
-- Tables use `Table -> table column component instances` and set `clipsContent=true`.
-- Page specs are split by type: PC list, form, detail, report, plus a placeholder mobile spec.
+- Render source HTML in a browser before rebuilding from element JSON and screenshots.
+- Route by platform: one `PageFrame` for PC; multiple `Screen/<state>` frames may coexist on a mobile Ardot page.
+- Isolate mobile states, exclude hidden-ancestor nodes, and support initial, source-region, and interaction recipes.
+- Keep mobile screens at the project viewport width with content-driven height, no scroll container, and no clipping; use Section screenshots for long-page evidence.
+- Use auto layout and local Ardot adapter components instead of copying DOM coordinates.
+- Mark Manifest v2 pages `completed` only after structure, semantics, and visuals all pass.
 
-## Structure
-
-```text
-ardot-html-prototype-converter/
-├── SKILL.md
-├── agents/
-│   └── openai.yaml
-├── references/
-│   ├── workflow.md
-│   ├── execution-checklist.md
-│   ├── failure-modes.md
-│   └── page-specs/
-│       ├── common.md
-│       ├── pc-list-page.md
-│       ├── pc-form-page.md
-│       ├── pc-detail-page.md
-│       ├── pc-report-page.md
-│       └── mobile.md
-└── LICENSE
-```
+Detailed rules live in `references/page-specs/`; `SKILL.md` contains routing and hard requirements only.
 
 ## Usage
 
-Place this repository in a Codex Skills directory, then invoke it in a task:
+Place this repository in a Codex skills directory, then invoke:
 
 ```text
-Use $ardot-html-prototype-converter to convert an Axure HTML prototype into an editable Ardot prototype.
+Use $ardot-html-prototype-converter to convert a PC or mobile Axure/HTML prototype into an editable, verifiable Ardot prototype.
 ```
 
-The agent will read `SKILL.md` first, then load the relevant workflow, page spec, checklist, and failure-mode references as needed.
+The mobile templates and parameterized scripts contain no project-specific page IDs or business fields.
+
+## Local Project Isolation
+
+Keep real Axure exports, business data, project IDs, screenshots, and evidence outside this public repository. Pass that directory through `--project-root <local-project-root>`. For temporary local work, `.local/projects/<project-key>/` is available and ignored by Git.
+
+Copy `assets/audit-policy.template.json` to `.local/audit-policy.json` to register project-only terms, regular expressions, and paths. Before publication, run:
+
+```text
+node scripts/audit_public_repo.js --repo-root .
+```
+
+The audit reports rule IDs and locations without echoing matched sensitive values. GitHub Actions runs the generic tracked-file audit on pushes and pull requests.
 
 ## License
 
-This project is released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE).

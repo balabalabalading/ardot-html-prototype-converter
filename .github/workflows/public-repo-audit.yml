@@ -1,0 +1,20 @@
+name: Public repository audit
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Reject local prototype artifacts and sensitive content
+        run: node scripts/audit_public_repo.js --repo-root . --tracked-only

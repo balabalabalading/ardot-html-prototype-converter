@@ -1,55 +1,97 @@
 # 执行检查清单
 
-转换、修复、审查或交接 Ardot 原型页面时使用本清单。
+转换、修复、审查或交接 Ardot 原型页面时使用本清单。先执行通用项，再执行对应平台项；不要把 PC 规则套到移动端。
 
-## 编辑 Ardot 前
+## 编辑 Ardot 前：通用
 
-- [ ] 已读取 `workflow.md`。
-- [ ] 已读取 `page-specs/common.md`。
-- [ ] 已根据页面主体确认页面类型并读取对应规范。
-- [ ] 已解析页面树并确认页面 path / 层级。
+- [ ] 已读取 `workflow.md` 和 `page-specs/common.md`。
+- [ ] 已判断平台为 PC 或移动端，并读取对应页面规范。
+- [ ] 已解析页面树并确认完整 page path / 层级。
 - [ ] 已通过摘要方式解析页面树，未将整段 `document.js` 或全量 HTML 输出进上下文。
 - [ ] 已用 Playwright 或等价浏览器流程渲染 HTML。
-- [ ] 已确认 element JSON 存在且有内容。
-- [ ] 已确认截图存在。
-- [ ] 已确认目标 Ardot file ID 和文件名。
-- [ ] 已读取目标 Ardot 的组件库和变量。
+- [ ] 已确认目标 Ardot file ID、文件名、组件库和变量。
 - [ ] 已记录当前 Ardot 文件的最小组件映射。
-- [ ] 已确认所需本地组件存在。
-- [ ] 已确认所需 sidepanel 组件存在；若不存在，先创建后再生成页面。
 - [ ] 已确认系统专用 manifest 路径。
+- [ ] 项目专属 HTML、业务数据、真实 ID、截图和证据位于外部 `--project-root` 或被忽略的 `.local/`，不在公开 Skill 文件中。
 
-## 建页过程中
+## 编辑 Ardot 前：PC
+
+- [ ] 已确认页面主体类型并读取 PC 列表、表单、详情或报表规范。
+- [ ] 已确认 element JSON 和页面截图存在且有内容。
+- [ ] 已确认所需 sidepanel 与本地组件存在；不存在时先建立样板或组件。
+
+## 编辑 Ardot 前：移动端
+
+- [ ] 已读取完整 `page-specs/mobile.md`。
+- [ ] 已建立状态配置；Tab、分步表单、弹窗、单位切换和动态面板均按真实可达状态登记。
+- [ ] 每个状态都有独立 element JSON 和源截图，产品批注单独归档。
+- [ ] 状态配方优先使用 widget ID；按文字点击时已证明文字唯一。
+- [ ] 每个交互状态都从重新加载页面开始，未继承上一个状态。
+- [ ] 已确认默认视口；375 和 44/44/34 仅作为微信小程序默认值，源规格明确时已覆盖。
+- [ ] 已确认所需 Mobile v2 本地组件存在；不存在时先完成一个样板。
+
+## 建页过程中：通用
+
+- [ ] 页面区块使用 auto layout，不按 DOM 绝对坐标散堆业务节点。
+- [ ] 常用控件使用当前文件的本地适配组件实例。
+- [ ] 组件属性或后代覆盖修改后已验证生效。
+- [ ] 没有复制页面后继续依赖旧实例的子节点 ID。
+- [ ] 图标使用真实 SVG，不使用空 frame 占位。
+
+## 建页过程中：PC
 
 - [ ] page 根节点只有一个 `PageFrame`。
 - [ ] `PageFrame` 由 sidepanel 实例和普通 `Content` frame 组成。
 - [ ] `Content` padding 为 `24`，可行时绑定 `spacing-xl`。
-- [ ] 页面区块使用 auto layout。
 - [ ] 页面自有容器 padding 为 `0`、圆角为 `0`，除非页面类型规范另有说明。
 - [ ] TitleBar 使用自身底部描边，没有 `BottomBorder` 子节点。
 - [ ] label 不包含 `:` 或 `：`。
-- [ ] 常用控件使用本地组件实例。
-- [ ] 组件属性修改后已验证生效。
-- [ ] 表格使用直接的 table column 组件实例。
-- [ ] Table 容器设置 `clipsContent=true`。
-- [ ] 宽表所有列完整展示（Table/Content/PageFrame 适应内容），不裁剪列。
+- [ ] 表格使用直接的 table column 组件实例，`Table.clipsContent=true`。
+- [ ] 宽表所有列完整展示，未水平裁剪列。
 
-## 验证
+## 建页过程中：移动端
 
-- [ ] 使用窄范围读取；只需要少量属性时不要读取整页。
-- [ ] 已验证 page root、PageFrame、Sidebar、Content、页面类型区块，以及适用时的 Table/Pagination。
-- [ ] 已验证 Sidebar 是组件实例。
-- [ ] 已验证 Content 是普通 frame。
-- [ ] 已验证列表/报表表格子节点是 table column 实例。
-- [ ] 已验证表格可见区域没有 table column 默认占位文本。
-- [ ] 已验证 PC 列表页 PaginationComponent 宽度为 `1160`。
+- [ ] 一个 Axure 页面只对应一个 Ardot page。
+- [ ] page 根节点只包含本页真实状态的 `Screen/<状态>`，状态横向排列且间距一致。
+- [ ] 每个 Screen 宽度等于项目视口，默认 375；高度由内容撑开，不固定为设备高度。
+- [ ] Screen 顺序为 `StatusBar -> NavBar -> Content -> 可选 ActionBar/TabBar -> SafeArea`。
+- [ ] `Screen` 与 `Content` 均 `clipsContent=false`，不存在滚动容器和隐藏业务区块。
+- [ ] 操作栏与 TabBar 位于完整正文之后，不悬浮、不覆盖正文。
+- [ ] 弹窗状态保留完整页面上下文，不是脱离背景的弹窗卡片。
+- [ ] 所有可见字段、表格、时间轴、说明和样例数据均已展开；未为截图而省略或压缩正文。
+- [ ] 长页在 Ardot 中仍为一个连续 Screen；超过截图限制时只拆分 Section 证据。
+
+## 验证：通用
+
+- [ ] 使用窄范围读取；只需要少量属性时没有读取整页。
 - [ ] 已生成或引用 Ardot 截图用于视觉检查。
-- [ ] 如果截图不是最终状态，manifest 已显式说明。
-- [ ] 已对照原始截图检查布局、字段、文本溢出和表格可读性。
+- [ ] 已对照源证据检查字段、按钮、样例数据、区块顺序和文本溢出。
+- [ ] `capture_layout` 仅作为结构辅助，未单独作为完成依据。
+- [ ] 结构、语义、视觉验证均通过后才标记 `completed`。
+
+## 验证：PC
+
+- [ ] 已验证 page root、PageFrame、Sidebar、Content、页面类型区块及适用的 Table/Pagination。
+- [ ] Sidebar 是组件实例，Content 是普通 frame。
+- [ ] 列表/报表表格子节点是 table column 实例，且可见区域没有默认占位文本。
+- [ ] PC 列表页 PaginationComponent 宽度为 `1160`。
+
+## 验证：移动端
+
+- [ ] 源状态有业务文本时，Ardot `Content` 非空，且 `contentNonEmpty=true`。
+- [ ] 每个 Screen 宽度、内容撑高、`clipsContent=false`、无滚动容器均已验证。
+- [ ] 导航、安全区、正文和底栏顺序正确，底栏位于正文之后。
+- [ ] 动态状态没有混入隐藏祖先节点或其他状态内容。
+- [ ] `businessTextCount=0` 仅出现在显式 `composite-image` 状态，且有截图和可视节点证据。
+- [ ] 超过 2000px 的状态已生成业务 Section 截图证据，Ardot Screen 未拆开。
+- [ ] 模板复用已由各状态结构和业务文本证据支持。
+- [ ] Manifest v2 验证器运行通过。
 
 ## 交接
 
-- [ ] 每完成一页都更新系统 manifest。
-- [ ] 记录 Ardot page ID、PageFrame ID、Content ID、sidepanel 组件、页面类型、素材和验证状态。
-- [ ] 对截图型或只能部分提取的页面记录已知限制。
+- [ ] 每完成一个 PC 页面或移动端状态都立即更新系统 manifest。
+- [ ] PC 记录 PageFrame、Content 和 sidepanel；移动端记录 Screen ID、状态配方及状态级证据路径。
+- [ ] 记录页面类型、素材、结构/语义/视觉验证和已知限制。
+- [ ] manifest 状态、页面文档、系统总览和实际 Ardot 节点一致。
+- [ ] 公开发布 Skill 仓库前，`scripts/audit_public_repo.js` 已运行通过。
 - [ ] 明确写出下一位 agent 的具体下一步。

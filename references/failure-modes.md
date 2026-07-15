@@ -2,6 +2,12 @@
 
 审查或修复已有 Ardot 原型页面时读取本文档。
 
+## 目录
+
+- 通用：跳过浏览器渲染、绝对坐标散堆、组件与命名、Manifest 和上下文控制。
+- PC：TitleBar、table column、宽表、分页和 sidepanel。
+- 移动端：空页误通过、固定设备高度、状态串台、长页截图和模板误复用。
+
 ## 跳过 HTML 渲染
 
 表现：
@@ -28,7 +34,8 @@
 修复：
 
 - 将该页面视为废弃页。
-- 按 `PageFrame -> Sidebar instance + Content frame` 重建。
+- PC 按 `PageFrame -> Sidebar instance + Content frame` 重建。
+- 移动端按 `Screen/<状态> -> StatusBar + NavBar + Content + 可选底栏 + SafeArea` 重建。
 - 使用页面类型区块和本地组件。
 
 ## 未使用本地组件
@@ -104,7 +111,7 @@
 
 修复：
 
-- 按系统拆分 manifest，例如 `out/ardot_manifest_oms.json`。
+- 按系统拆分 manifest，例如 `out/ardot_manifest_<system>.json`。
 - 从当前 Ardot 文件重新读取组件 ID 和变量 ID。
 
 ## 读取或编辑过量
@@ -182,3 +189,124 @@
 - 回读并检查当前节点的 `width`、`height`、`clipsContent`、auto layout、层级顺序、实例属性和可见区域。
 - 如果已经做了隐藏或覆盖，先向用户汇报已改动节点和影响范围，由用户决定是否回滚或手动修复。
 - 若仍无法定位组件为什么显示默认文案或空白，停止并向用户报告截图路径、异常节点 ID、已验证属性和最小复现步骤。
+
+## 移动端：空页面也通过 `capture_layout`
+
+表现：
+
+- `capture_layout` 没有 overflow 或 overlap，但 Screen/Content 为空。
+- Manifest 仅记录“布局无问题”便标记 `completed`。
+
+原因：
+
+- `capture_layout` 只检查现存节点的几何异常；没有业务节点时同样可能通过。
+
+修复：
+
+- 对每个状态对比源 element JSON 与 Ardot Content。
+- 源状态 `businessTextCount > 0` 时，要求 `contentNonEmpty=true` 并通过语义验证。
+- `completed` 必须同时通过结构、语义和视觉验证。
+
+## 移动端：固定设备高度或创建滚动容器
+
+表现：
+
+- Screen 固定为 812px，长表单下半部分被裁切。
+- Content 使用滚动、mask、clip 或隐藏区块。
+- 操作栏覆盖最后几个字段。
+
+修复：
+
+- 设备尺寸只定义宽度和安全区，不限制 Ardot 评审画布高度。
+- Screen 与 Content 高度由全部内容撑开，`clipsContent=false`，不创建滚动容器。
+- ActionBar/TabBar 放在完整正文之后，SafeArea 放在最后。
+
+## 移动端：隐藏动态面板内容混入状态
+
+表现：
+
+- 同一 element JSON 同时出现多个 Tab、步骤或动态面板状态的文本。
+- 后一个状态继承了前一个状态的交互结果。
+
+修复：
+
+- 只提取自身与所有祖先均可见的叶子节点。
+- 按“文本 + 坐标 + 尺寸”去重，批注单独归档。
+- 每个交互状态重新加载页面，再按配方执行动作并截图。
+
+## 移动端：固定 y 阈值误判底栏
+
+表现：
+
+- 以 `y=600` 等固定阈值切分正文和底栏。
+- 长表单的字段被归入底栏，或底栏插入正文中间。
+
+修复：
+
+- 根据实际坐标、CSS 可见状态和组件语义识别 StatusBar、NavBar、Content、ActionBar/TabBar 与 SafeArea。
+- 以完整业务区块顺序重建，不用设备高度推导分区。
+
+## 移动端：状态截图与节点错配
+
+表现：
+
+- 多状态批量截图后，文件名、pageId、state key 或 element JSON 对不上。
+- 交互截图来自旧页面状态。
+
+修复：
+
+- 输出路径固定为 `out/elements/<pageId>/<state>.json` 和 `out/screenshots/<pageId>/<state>.png`。
+- 在 element JSON 中写入 pageId、state key、region、recipe 和稳定签名。
+- 每个状态保存后立即校验路径和签名，避免批次末尾统一猜测映射。
+
+## 移动端：超长截图黑图或失败
+
+表现：
+
+- 超过浏览器或 Ardot 截图工具限制后得到全黑、透明或截断图片。
+- 为获得单张截图而缩短 Screen、减小字号或删字段。
+
+修复：
+
+- Ardot 中保持一个连续完整 Screen。
+- 超过工具限制时，按业务 Section 生成多张 Ardot 证据并写入 `sectionScreenshots`。
+- 不为截图工具限制改变业务布局。
+
+## 移动端：复制后依赖旧子节点 ID
+
+表现：
+
+- 复制页面或组件实例后，仍用原实例子节点 ID 修改文字。
+- 更新落在旧页面、失效，或不同状态之间互相污染。
+
+修复：
+
+- 优先使用组件属性或变体。
+- 当前 Ardot 接口不支持属性时，建立独立类型组件，并在创建实例时完成后代覆盖。
+- 复制后重新读取新实例的必要结构；不要持久化旧子节点 ID 作为模板接口。
+
+## 移动端：为“相似页面”省略业务内容
+
+表现：
+
+- 只保留主要字段、用几行 InfoRow 代替价格表或时间轴。
+- 因页面文字相似，直接复制表单而未对照各自状态。
+
+修复：
+
+- 对每个状态比较字段、按钮、样例数据和区块顺序。
+- 只有状态级证据一致时才允许复用模板。
+- 发现字段差异时，在共同样板之上分别生成，不以压缩正文换取批量速度。
+
+## 移动端：滥用 `businessTextCount=0`
+
+表现：
+
+- 空页面把业务文本数写为 0 后通过验证。
+- 页面只有一张复合图，但没有明确说明不可结构化提取。
+
+修复：
+
+- 默认把 `businessTextCount=0` 视为失败。
+- 只有显式声明 `source.type=composite-image`，并同时保留源截图和图片/可视节点证据时允许通过。
+- Ardot 中仍要保留完整状态画面；能结构化的标题、操作和导航不得因为复合图而省略。

@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 2,
+  "system": "系统名称",
+  "platform": "mobile",
+  "completedPages": 0,
+  "viewport": {
+    "width": 375,
+    "heightMode": "content-driven",
+    "screenGap": 80,
+    "scrollContainers": false,
+    "clipsContent": false
+  },
+  "safeArea": {
+    "top": 44,
+    "navigation": 44,
+    "bottom": 34
+  },
+  "statusEnums": [
+    "not_started",
+    "rendered",
+    "sample_ready",
+    "completed",
+    "needs_rebuild",
+    "blocked"
+  ],
+  "pages": [
+    {
+      "sourcePageId": "source-page-id",
+      "pageName": "页面名称",
+      "path": "系统 / 模块 / 页面名称",
+      "pageType": "分步表单",
+      "ardotPageId": null,
+      "status": "not_started",
+      "states": [
+        {
+          "key": "default",
+          "label": "默认",
+          "screenFrameId": null,
+          "interactionRecipe": {"type": "initial-load", "actions": []},
+          "source": {
+            "type": "structured",
+            "elementJson": "out/elements/source-page-id/default.json",
+            "screenshot": "out/screenshots/source-page-id/default.png"
+          },
+          "ardot": {
+            "height": null,
+            "screenshot": null,
+            "sectionScreenshots": []
+          },
+          "verification": {
+            "structure": false,
+            "semantic": false,
+            "visual": false,
+            "contentNonEmpty": false,
+            "screenWidth": 375,
+            "clipsContent": false,
+            "scrollContainer": false
+          }
+        }
+      ]
+    }
+  ]
+}

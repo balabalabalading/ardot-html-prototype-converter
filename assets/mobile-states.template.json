@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "defaults": {
+    "viewportWidth": 375,
+    "viewportHeight": 812,
+    "sliceHeight": 700
+  },
+  "pages": {
+    "source-page-id": {
+      "states": [
+        {
+          "key": "default",
+          "label": "默认",
+          "kind": "screen",
+          "region": {"x": 0, "y": 0, "width": 375, "height": 812},
+          "recipe": {"type": "initial-load", "actions": []}
+        },
+        {
+          "key": "parallel-state",
+          "label": "并排状态",
+          "kind": "screen",
+          "region": {"x": 455, "y": 0, "width": 375, "height": 1260},
+          "recipe": {"type": "source-region", "actions": []}
+        },
+        {
+          "key": "interactive-state",
+          "label": "交互状态",
+          "kind": "screen",
+          "region": {"x": 0, "y": 0, "width": 375, "height": 1260},
+          "recipe": {
+            "type": "interaction",
+            "actions": [
+              {"type": "click", "widgetId": "u123", "waitAfterMs": 250}
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

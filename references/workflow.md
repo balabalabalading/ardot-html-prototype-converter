@@ -1,132 +1,158 @@
 # HTML 转 Ardot 转换流程
 
-处理 Axure 或类似工具导出的 HTML 原型时，按本流程执行。
+处理 Axure 或类似工具导出的 HTML 原型时，按本流程执行。先判断平台，再进入 PC 或移动端分支。
 
-## 1. 确认输入
+## 目录
 
-开始建页前，确认以下输入存在：
+1. [确认输入与平台](#1-确认输入与平台)
+2. [解析页面树](#2-解析页面树)
+3. [选择小批量与样板](#3-选择小批量与样板)
+4. [渲染源原型](#4-渲染源原型)
+5. [检查 Ardot 文件](#5-检查-ardot-文件)
+6. [构建样板页](#6-构建样板页)
+7. [批量构建与模板复用](#7-批量构建与模板复用)
+8. [验证](#8-验证)
+9. [Manifest 与交接](#9-manifest-与交接)
 
-- HTML 原型导出目录存在，并且可以通过 HTTP 服务访问。
+## 1. 确认输入与平台
+
+开始建页前确认：
+
+- HTML 原型目录可通过 HTTP 服务访问。
 - 页面树来源存在，例如 `data/document.js`。
-- 目标 Ardot 文件是当前系统对应的文件。
-- 目标 Ardot 文件中已经有本地组件库，并至少有一个 sidepanel 示例组件。
-- 已确定系统专用 manifest 路径，例如 `out/ardot_manifest_<system>.json`。
+- 目标 Ardot 文件、系统专用 manifest 路径和当前文件权限明确。
+- 已根据渲染宽度、导航和页面主体判断 PC 或移动端。
+- PC 文件中存在本地组件库和对应 sidepanel 示例；移动端文件中存在或计划建立本地 Mobile 组件。
+
+不要用文件名猜平台。平台决定根结构、组件映射、视口和验收规则，必须写入 manifest。
+
+### 通用仓库与本地项目隔离
+
+本 Skill 仓库只保存通用规则、参数化脚本和占位模板。真实 Axure 项目默认放在仓库外，并通过 `--project-root <local-project-root>` 传入；也可临时放入被 Git 整体忽略的 `.local/projects/<project-key>/`。
+
+```text
+<local-project-root>/
+  Axure HTML 导出物
+  scripts/mobile_states.json
+  out/pages_manifest.json
+  out/elements/<pageId>/<state>.json
+  out/screenshots/<pageId>/<state>.png
+  out/ardot_manifest_<system>.json
+```
+
+- 项目名、客户名、业务字段、真实 page/file/component/frame ID、源截图和 Ardot 证据不得复制进公开 Skill 仓库。
+- 项目专属脱敏词表放在 `.local/audit-policy.json`，从 `assets/audit-policy.template.json` 建立；该文件不得提交。
+- README、SKILL 和 references 可以保留上述占位目录结构、接口和通用布局规则。
 
 ## 2. 解析页面树
 
-将页面树解析为 `out/pages_manifest.json` 或等价 manifest。至少记录：
+生成 `out/pages_manifest.json` 或等价 compact manifest，至少记录：
 
-- `pageName`
-- 页面 URL 或 HTML 文件路径
-- 完整菜单路径
-- 上级路径
-- 页面编号
-- 可能的页面类型
-- 页面主体是否为截图型，是否适合结构化重建
+- `pageId`、`pageName`、URL/HTML 路径
+- 完整菜单 path、上级 path、页面编号
+- 平台、可能的页面类型
+- 页面是否包含多个状态、复合图片或动态面板
 
-必须使用完整路径判断页面层级。不要只根据平铺页面名推断页面所属菜单。
+使用完整 path 判断层级。先只输出本批页面的 compact manifest，不把压缩 `document.js`、全量 HTML 或宽泛搜索结果灌入上下文。
 
-页面类型按主体结构判断：以输入和提交为主的是表单页；以 `InfoCard` 和业务 `Section` 为主的是详情页，包括同时包含配置项和独立业务列表的页面。
+## 3. 选择小批量与样板
 
-先输出目标范围的 compact manifest，再按需深挖单页。不要把整段压缩 `data/document.js`、全量 HTML 或宽泛搜索结果直接灌入上下文。compact manifest 只保留本批需要的 `pageId`、`pageName`、URL/HTML 路径、完整菜单 path、页面类型和少量状态判断。
+- 一次只处理一个模块或一类页面。
+- 每种新页面类型先完成一个样板。
+- 样板通过结构、语义和视觉验证前，不批量生成同类页面。
+- 移动端优先按门户、分组入口、记录列表、查询详情、分步表单、审批详情分类；遇到看板、扫描、上传等新类型时先新增样板。
 
-## 3. 选择小批量范围
+## 4. 渲染源原型
 
-不要一次转换完整系统。先选择一个模块或一类页面。每个页面在系统 manifest 中记录：
+通过 HTTP 服务和 Playwright 或等价浏览器流程渲染。原始 HTML 通常不包含运行后的动态内容。
 
-- `sourcePageId`
-- `pageName`
-- `path`
-- `pageType`
-- `artifacts.elementJson`
-- `artifacts.screenshot`
-- `status`
-- `verification`
+### PC 页面证据
 
-## 4. 使用 Playwright 渲染 HTML
+至少输出页面级 element JSON 和截图，包含非零节点、业务文本、页面宽高及文本 `x/y/w/h`。表格列宽优先使用节点 `w`，缺失时再根据相邻 x 或页面右边界推导。
 
-通过 HTTP 服务加载原型，并使用浏览器自动化流程渲染页面。Axure 导出的原始 HTML 通常不包含完整的动态内容。
+### 移动端状态证据
 
-每个页面至少需要以下证据：
+先编写状态配方，再逐状态输出：
 
-- `out/elements/<pageId>.json` 存在。
-- `out/screenshots/<pageId>.png` 存在。
-- element JSON 的节点数不是 0。
-- element JSON 或截图中能看到页面标题、筛选项、操作按钮、字段、表格列或业务内容。
-- 已捕获页面宽高，用于判断是否为宽表页面。
-- element JSON 的文本节点带 `x/y/w/h` 坐标，是还原布局的依据：按 y 坐标分组还原标题区/筛选区/操作区/表头/数据行/分页；列宽优先使用 `w`，缺失时再根据相邻列 x 坐标或页面右边界推导。
+```text
+out/elements/<pageId>/<state>.json
+out/screenshots/<pageId>/<state>.png
+out/annotations/<pageId>.json
+```
 
-如果渲染失败，先修复抓取流程，不要开始创建 Ardot 节点。
+- `initial-load`：页面初始状态。
+- `source-region`：原型用横向或纵向并排状态稿表达，无需交互。
+- `interaction`：重新加载页面后按 actions 执行真实交互。
+- 点击优先使用 Axure widget ID；仅当文字严格唯一时允许按文字点击。
+- 只提取祖先可见的叶子节点，按文本、坐标和尺寸去重；隐藏动态面板状态不得混入。
+- 产品批注与业务节点分别归档。
+- 不按固定 y 阈值划分导航、正文或底栏。
 
-## 5. 检查 Ardot 文件状态
+优先使用 `scripts/render_mobile_states.js` 和 `scripts/summarize_mobile_states.js`，并显式传入项目 `--project-root`；接口与模板见 `page-specs/mobile.md` 和 `assets/`。
 
-编辑前读取 Ardot 文件状态：
+如果渲染失败、状态无法复现或业务证据为空，先修复抓取流程，不创建 Ardot 节点。
 
-- editor state
-- component library
-- variables
-- existing pages
-- existing sidepanel components
+## 5. 检查 Ardot 文件
 
-确认本地组件库中存在按钮、输入框、选择器、分页、表格列以及当前页面所需控件。组件 ID 是文件内局部有效的，不要跨 Ardot 文件复用未验证的 ID。
+编辑前读取 editor state、组件库、变量和现有页面。组件 ID 仅在当前文件内有效。
 
-读取组件库后，立即整理最小组件映射，例如 `sidePanel`、`Button`、`Input`、`Select`、`DatePicker`、`Pagination`、`table column`。后续操作引用这份映射，不要为了单个组件反复全量展开组件库。
+- PC 最小映射通常包括 sidepanel、Button、Input、Select、DatePicker、Pagination、table column。
+- 移动端最小映射通常包括状态栏、导航栏、字段行、信息行、按钮、操作栏、TabBar、安全区，以及页面类型专用组件。
+- 只全量读取组件库一次并整理最小映射；后续不要为单个控件反复展开完整组件库。
 
-## 6. 先做一个样板页
+## 6. 构建样板页
 
-每批第一个页面按以下步骤执行：
+共同步骤：
 
-1. 按 `page-specs/common.md` 的命名规则创建 Ardot page。
-2. 创建唯一根节点 `PageFrame`。
-3. 插入正确的 sidepanel 组件实例。
-4. 创建普通 frame：`Content`。
-5. 按对应页面类型规范创建 Content 内部区块。
-6. 从渲染证据中填入字段、操作、表格和文本。
-7. 完成结构和视觉验证。
+1. 使用完整 path 命名 Ardot page。
+2. 显式使用目标 pageId 作为 `batch_edit` parent，不依赖当前选中 page。
+3. 按平台规范创建根结构和普通 `Content` frame。
+4. 按页面类型创建命名区块和本地组件实例。
+5. 从当前页面或状态证据填入字段、按钮、样例数据和区块顺序。
+6. 完成结构、语义和视觉验证。
 
-样板页没有通过前，不要批量生成后续页面。
+PC 创建唯一 `PageFrame -> sidepanel instance + Content`。移动端在 page 根节点横向平铺 `Screen/<状态>`，状态间距和 Screen 结构按 `mobile.md`。
 
-## 6.5 建页时显式指定 pageId
+`batch_edit` 的 `document` binding 会跟随当前选中 page。始终显式指定 pageId；如果建错位置，用 `M(nodeId, targetPageId)` 移动完整子树。
 
-`batch_edit` 的 `document` binding 绑定的是 Ardot 当前选中的 page。如果在建页过程中有人（或 IDE）手动切换 page，`document` 会跟着变，导致 `I(document, ...)` 建的节点落到错误的 page。
+## 7. 批量构建与模板复用
 
-对策：
+- 同类页面可以复用已通过样板的结构，但每页或每状态的 label、字段、数据和按钮仍来自自己的源证据。
+- 只有状态清单、业务文本、关键节点和区块顺序一致时才允许复用完整页面模板。
+- 复制可复用组件时，在创建实例或 Copy 操作内完成后代覆盖；不要用原组件或原页面的旧子节点 ID 修改副本。
+- 源主体确实是不可拆分复合图片时，不编造结构；在 manifest 标记 `composite-image`，保存截图并重建可靠的可见业务结构。
 
-- 建页时显式用目标 pageId 作为 parent，例如 `I("65:317", {type:"FRAME", ...})`，而不是 `I(document, ...)`。这样无论当前选中哪页，节点都会建到正确的 page。
-- `create_new_page` 的 `select` 参数只在 UI 层面选中新 page，不保证后续 `batch_edit` 的 `document` 上下文切换；不要依赖它定位新页。
-- 如果已经建错 page，用 `M(nodeId, targetPageId)` 把节点子树移到正确的 page。注意 `M()` 的目标必须是 pageId，不是 frameId。
-- 建页期间尽量不要手动切换 page；改用显式 pageId 后即使切换也不影响节点定位。
+## 8. 验证
 
-## 7. 批量构建
+### 共同验收
 
-样板页有效后，复用其结构生成同类页面。但每页的 label、列、数据和按钮仍必须来自该页面自己的渲染 JSON 或截图。
+- 结构：根节点、Content、区块、组件实例和 auto layout 正确。
+- 语义：源状态的字段、按钮、样例数据和区块顺序均有对应内容。
+- 视觉：检查 Ardot 截图中的布局、溢出、字体、图标和可读性。
+- `capture_layout` 只是结构证据；空页面也可能无布局问题，不能单独标记完成。
 
-如果页面主体是截图型，不要编造完整可编辑结构。只创建标准页面框架，提取可靠的可见字段，并在 manifest 中记录限制。
+### PC 追加项
 
-## 8. 验证每个页面
+- page 根节点只有一个 PageFrame，Sidebar 为实例，Content 为普通 frame。
+- 表格使用 `Table -> table column`，宽表不压缩或横向裁切。
+- TitleBar 使用自身底部描边。
 
-每页至少验证：
+### 移动端追加项
 
-- page 根节点只有一个 `PageFrame`。
-- Sidebar 是组件实例。
-- `Content` 是普通 frame。
-- 页面区块符合所选页面类型规范。
-- 常用控件使用本地组件实例。
-- 表格使用 `Table -> table column 组件实例`。
-- 宽表所有列完整展示（Table/Content/PageFrame 适应内容），不裁剪列。
-- TitleBar 使用自身底部描边，而不是子节点模拟边框。
+- 每个 Screen 宽度等于 manifest 视口宽度，高度由内容撑开。
+- Screen 与 Content 均 `clipsContent=false`，不创建纵向滚动容器。
+- 操作栏、TabBar 和底部安全区位于完整正文之后。
+- 每个状态都有源证据和 Ardot 整页截图或 Section 截图。
+- 超过截图工具限制的长页保持一个连续 Screen，只按 Section 分段取证。
 
-需要生成或引用截图进行视觉验证。如果当前模型不能看图，用 `capture_layout`(parentId, problemsOnly:true) 做结构验证替代，并将截图路径记录到 manifest，注明视觉验证待人工或后续可看图模型检查。注意 `capture_layout` 报告 table column「超出 Table bounds」是列默认行高(如 966)大于 Table 高度(如 276)的预期 warning（垂直裁剪），非占位泄漏。
+## 9. Manifest 与交接
 
-## 9. 记录交接状态
+PC 可继续使用既有页面级 manifest。移动端使用状态级 manifest v2，状态只允许：
 
-每完成一页或一批，更新系统 manifest 和交接说明，至少包含：
+`not_started`、`rendered`、`sample_ready`、`completed`、`needs_rebuild`、`blocked`。
 
-- Ardot file ID
-- 系统 manifest 路径
-- 使用的 sidepanel 组件 ID
-- 已完成页面 ID 和根 frame ID
-- 使用的素材文件
-- 验证状态
-- 已知限制
-- 下一步具体任务
+只有全部状态通过结构、语义和视觉验证后，页面才能标记 `completed`。每完成一个页面或状态立即更新 manifest，并记录 Ardot file ID、page ID、根 frame/Screen ID、组件映射、源证据、Ardot 截图、限制和下一步。
+
+优先运行 `scripts/validate_mobile_manifest.js` 做确定性检查；不要等整批完成后再补交接数据。
+
+如果修改的是准备公开发布的 Skill 仓库，再运行 `scripts/audit_public_repo.js`。本地默认检查已跟踪文件和未忽略的未跟踪文件；CI 使用 `--tracked-only`，任何项目专属内容都必须在提交前移回本地项目目录。
