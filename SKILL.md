@@ -30,11 +30,13 @@ description: 将 Axure 或 HTML 原型导出物转换为可编辑的 Ardot 原�
 - 创建 Ardot 节点前，必须通过 HTTP 服务用 Playwright 或等价浏览器流程渲染原型。
 - element JSON 和截图必须覆盖实际业务状态。移动端的 Tab、分步表单、弹窗、单位切换和动态面板按状态分别取证。
 - 最终 Ardot 页面使用 auto layout、命名容器和本地组件，不按 DOM 绝对坐标散堆节点。
+- 页面命名优先执行项目级约定；项目未约定时使用解析后的完整菜单 path，一个文件对应一个系统时省略系统层级。
 - 组件和变量 ID 仅在当前 Ardot 文件内有效。先读取本地组件库，再整理最小组件映射。
 - 页面根节点中的批注只识别主组件为当前文件本地 `AnnotationLayer` 的实例。结构、业务文本和语义校验先排除该实例及其后代；原样保留已有实例，不生成、修改、移动或删除。裸 `Text`、Rectangle 或普通 Frame 不享受此例外。
 - `Content` 保持普通可编辑 frame；PC `Content` 垂直 padding 必须为 `0`，水平 padding 默认为 `24`；常用控件使用当前文件的本地组件实例。
 - PC 表格使用 `Table -> table column 组件实例`，不得改成 `TableRow -> Cell`。
 - 不得隐藏、压缩、省略业务内容或用展示覆盖层伪造可验收截图。
+- 列数、字段分组、顺序和信息层级以源稿为准；组件不适配时调整或新增本地组件，不能改布局迁就组件。无法实现时标记 `needs_rebuild` 或 `blocked` 并说明原因，不得标记 `completed`。
 - `capture_layout` 只用于结构检查，不能单独证明页面完成。`completed` 必须同时通过结构、语义和视觉验证。
 - 多页面批次按单页事务执行：创建 page 时选中它，在切换下一页前完成构建、回读、布局检查、画面节点截图和 manifest 更新；不要先批量创建空 page。
 - 每个系统使用独立 manifest。移动端采用状态级 manifest v2，接口见 `mobile.md`。
