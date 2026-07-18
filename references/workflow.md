@@ -105,6 +105,7 @@ out/annotations/<pageId>.json
 
 - PC 最小映射通常包括 sidepanel、Button、Input、Select、DatePicker、Pagination、table column。
 - 移动端最小映射通常包括状态栏、导航栏、字段行、信息行、按钮、操作栏、TabBar、安全区，以及页面类型专用组件。
+- 映射键使用业务角色，组件名称只作为当前文件内的实现信息；缺少适配组件时先建立一个可复用组件族样板。
 - 只全量读取组件库一次并整理最小映射；后续不要为单个控件反复展开完整组件库。
 
 ## 6. 构建样板页
@@ -130,7 +131,7 @@ out/annotations/<pageId>.json
 
 1. 创建 page 时使用 `select: true`。
 2. 立即创建并填充该页的 PageFrame 或 Screen。
-3. 在切换 page 前窄范围回读关键节点；组件实例用 `resolveInstances=true` 验证可见覆盖。
+3. 在切换 page 前窄范围回读关键节点；只对目标组件实例使用 `resolveInstances=true` 验证 `mainComponent` 和可见覆盖，不深读整个 PageFrame 或 Screen。
 4. 对该页执行 `capture_layout`，再对 PageFrame、Screen 或业务 Section 截图；不要用 page ID 代替画面节点截图。
 5. 校验截图尺寸与实际可见内容，立即更新 manifest。
 6. 完成后再创建下一页。
@@ -153,6 +154,16 @@ out/annotations/<pageId>.json
 - 语义：源状态的字段、按钮、样例数据、列数、字段分组、顺序和信息层级均有对应内容。
 - 视觉：检查 Ardot 截图中的布局、溢出、字体、图标和可读性。
 - `capture_layout` 只是结构证据；空页面也可能无布局问题，不能单独标记完成。
+
+### 低 Token 视觉检查
+
+每个状态仍保存原始源截图和 Ardot 截图，不削弱 manifest 证据。完成结构回读、语义核对和 `capture_layout` 后，使用 `scripts/build_visual_review_sheet.js` 将源图与结果图按最多 4 项一张生成缩略对照图。
+
+- 每张对照图只查看一次；同一图片已由工具返回时不再用第二个图片工具重复打开。
+- 只有裁切、重叠、黑图、文字溢出、组件默认值、布局告警或明显源/结果差异需要展开对应原图。
+- 新组件每个组件族只做一次组件页视觉验证；页面中的重复实例由窄范围回读和页面对照图验证。
+- 长页继续保留原始 Section 截图；缩略对照图只减少查看次数，不改变页面结构或完成条件。
+- 全部对照项已检查且异常项复核通过后，才能把对应状态的视觉验证标记为通过。
 
 ### PC 追加项
 

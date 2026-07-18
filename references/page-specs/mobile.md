@@ -118,6 +118,8 @@ out/annotations/<pageId>.json
 
 `descendants` 返回 `potentialIssues` 或“后代未找到”时，先用 `batch_read(resolveInstances=true)` 检查实例中的实际可见文字，再结合截图决定是否失败；告警本身不是覆盖失败的充分证据。文本覆盖能够生效也不代表嵌套 SVG 可以替换，图标状态应优先使用独立组件或在组件化前放入正确 SVG。
 
+移动端多字段卡片继续遵循 `common.md` 的通用选择规则：紧凑、固定单行的键值信息可以使用并列 Text 列；可能换行、带独立操作或字段高度不一致时使用逐字段 Row 或专用组件。不要把某一种项目组件名或双列布局当作所有详情卡的固定模板。
+
 ## 模板复用
 
 - 同类页面先比较状态 key、业务文本、关键节点、字段顺序、按钮和区块顺序。
@@ -134,6 +136,7 @@ out/annotations/<pageId>.json
 - manifest 记录 `sectionFrameIds`、`sectionScreenshots` 和无法整页截图的原因。
 - 对 manifest 关键证据优先逐节点截图；如果批量截图，必须使用工具返回的 nodeId → path 映射，不能按请求顺序猜文件名。
 - 不用 Ardot page ID 作为 Screen 截图失败后的降级目标；page 截图可能是空白小图。Screen ID 不可解析时，先恢复当前页面上下文并重新读取节点。
+- 原始整页或 Section 截图全部保存后，可以用 `scripts/build_visual_review_sheet.js` 生成缩略对照图；默认只查看对照图，异常项再打开原图。
 
 ## 状态配方接口
 
@@ -214,6 +217,11 @@ node <skill>/scripts/validate_mobile_manifest.js \
   --project-root . \
   --manifest out/ardot_manifest_mobile.json \
   --state-config scripts/mobile_states.json
+
+node <skill>/scripts/build_visual_review_sheet.js \
+  --project-root . \
+  --manifest out/ardot_manifest_mobile.json \
+  --output-root out/visual-review
 ```
 
 ## 验收
@@ -228,4 +236,5 @@ node <skill>/scripts/validate_mobile_manifest.js \
 - 图标为真实 SVG，本地组件实例可编辑。
 - 组件覆盖告警已通过实例实际值验证，不以 `potentialIssues` 单独判定失败。
 - 长页整页或 Section 截图覆盖完整。
+- 批量使用视觉对照图时，每个纳入的状态均已检查；发现异常时已展开原图复核。
 - `capture_layout`、语义对照和视觉检查全部通过。

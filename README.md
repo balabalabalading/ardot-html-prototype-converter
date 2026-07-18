@@ -17,9 +17,10 @@
 - 先判断平台：PC 普通页使用单 `PageFrame`，弹窗页允许多个完整 `PageFrame/<状态>` 横向平铺；移动端允许多个 `Screen/<状态>` 横向平铺。
 - 移动端按状态隔离取证，过滤隐藏祖先节点，支持初始状态、并排状态稿和交互状态。
 - 移动端 Screen 固定项目视口宽度、内容撑高，不滚动、不裁切；超长页面按 Section 截图验证。
-- 页面使用 auto layout 和当前 Ardot 文件中的本地适配组件，不直接搬运 DOM 绝对坐标。
+- 页面使用 auto layout，并按业务角色映射当前 Ardot 文件中的本地适配组件；不直接搬运 DOM 绝对坐标，也不用 Text/Rectangle 模拟交互控件。
 - 根节点的本地 `AnnotationLayer` 批注实例可原样保留，并从业务结构与语义校验中排除。
 - 多页面批次逐页完成构建、回读、截图和 Manifest 更新，避免跨页节点失效后集中返工。
+- 保留逐状态原始截图，并用缩略视觉对照图一次检查多个源图/结果图；只有异常项再展开原图。
 - Manifest v2 只有在结构、语义和视觉三层验证通过后才允许标记 `completed`。
 
 详细平台规则位于 `references/page-specs/`；`SKILL.md` 只负责平台路由和硬规则。
@@ -50,6 +51,8 @@ ardot-html-prototype-converter/
 │       └── mobile.md
 ├── scripts/
 │   ├── audit_public_repo.js
+│   ├── build_visual_review_sheet.js
+│   ├── build_visual_review_sheet.test.js
 │   ├── probe_mobile_regions.js
 │   ├── render_mobile_states.js
 │   ├── summarize_mobile_states.js
@@ -67,6 +70,23 @@ ardot-html-prototype-converter/
 
 Agent 会先读取 `SKILL.md`，再按平台和页面类型加载必要的 workflow、规范、检查清单和失败模式。移动端可先用 `probe_mobile_regions.js` 区分业务区域与批注占宽，再从 `assets/` 模板建立状态配置与 Manifest；通用脚本通过 CLI 参数接收项目路径，不包含项目专属页面 ID 或业务字段。
 
+### 视觉对照图
+
+每个状态仍保留原始源截图和 Ardot 截图。需要批量检查时，在项目目录运行：
+
+```text
+node <skill>/scripts/build_visual_review_sheet.js \
+  --project-root . \
+  --manifest out/ardot_manifest_<system>.json \
+  --output-root out/visual-review
+```
+
+脚本兼容 Mobile manifest v2、PC 状态记录和普通 PC 页面级截图，也可用 `--pairs-file` 传入中立的 `sourceImages` / `targetImages` 列表。默认使用当前运行环境中的 Playwright 生成 HTML 与 PNG；未安装 Playwright 时会明确失败，可显式使用 `--html-only`。所有输入图片和输出目录都必须位于 `--project-root` 内。
+
+```json
+{"schemaVersion": 1, "items": [{"id": "page/state", "label": "Default", "sourceImages": ["source.png"], "targetImages": ["result.png"]}]}
+```
+
 ## 本地项目隔离
 
 公开 Skill 仓库只保存通用规则、脚本和占位模板。真实 Axure HTML、业务字段、项目 ID、截图和转换证据默认保存在仓库外：
@@ -78,6 +98,7 @@ Agent 会先读取 `SKILL.md`，再按平台和页面类型加载必要的 workf
   out/pages_manifest.json
   out/elements/<pageId>/<state>.json
   out/screenshots/<pageId>/<state>.png
+  out/visual-review/
   out/ardot_manifest_<system>.json
 ```
 
@@ -114,9 +135,10 @@ A Codex Skill for converting Axure/HTML exports into editable, verifiable Ardot 
 - Route by platform: ordinary PC pages use one `PageFrame`, while dialog pages may lay out complete `PageFrame/<state>` frames side by side; multiple `Screen/<state>` frames may coexist on a mobile Ardot page.
 - Isolate mobile states, exclude hidden-ancestor nodes, and support initial, source-region, and interaction recipes.
 - Keep mobile screens at the project viewport width with content-driven height, no scroll container, and no clipping; use Section screenshots for long-page evidence.
-- Use auto layout and local Ardot adapter components instead of copying DOM coordinates.
+- Use auto layout and map semantic control roles to local Ardot adapter components instead of copying DOM coordinates or drawing interactive controls with text and rectangles.
 - Preserve root-level local `AnnotationLayer` instances while excluding them from business structure and semantic validation.
 - Complete each page's build, readback, screenshot, and Manifest update before switching to the next page in a batch.
+- Keep original state screenshots while reviewing multiple source/result pairs through compact visual review sheets; open full-resolution images only for anomalies.
 - Mark Manifest v2 pages `completed` only after structure, semantics, and visuals all pass.
 
 Detailed rules live in `references/page-specs/`; `SKILL.md` contains routing and hard requirements only.
@@ -130,6 +152,23 @@ Use $ardot-html-prototype-converter to convert a PC or mobile Axure/HTML prototy
 ```
 
 The mobile templates and parameterized scripts contain no project-specific page IDs or business fields.
+
+### Visual review sheets
+
+Keep the original source and Ardot screenshots for every state, then generate compact comparison sheets from the project directory:
+
+```text
+node <skill>/scripts/build_visual_review_sheet.js \
+  --project-root . \
+  --manifest out/ardot_manifest_<system>.json \
+  --output-root out/visual-review
+```
+
+The script supports Mobile manifest v2, PC state records, ordinary PC page-level screenshots, and an explicit `--pairs-file` format with `sourceImages` and `targetImages`. It uses Playwright from the executing environment to produce HTML and PNG output, fails clearly when Playwright is unavailable, and supports an explicit `--html-only` mode. Inputs and outputs must remain inside `--project-root`.
+
+```json
+{"schemaVersion": 1, "items": [{"id": "page/state", "label": "Default", "sourceImages": ["source.png"], "targetImages": ["result.png"]}]}
+```
 
 ## Local Project Isolation
 
