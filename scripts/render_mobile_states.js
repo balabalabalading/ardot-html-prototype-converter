@@ -76,7 +76,17 @@ function normalizedRecipe(state) {
 
 function validateState(pageId, state) {
   if (!state.key || !state.label) throw new Error(`${pageId} 存在无 key/label 状态`);
-  if (!state.region || !state.region.height) throw new Error(`${pageId}/${state.key} 缺少 region.height`);
+  if (!state.region || !Number.isFinite(state.region.width) || state.region.width <= 0
+    || !Number.isFinite(state.region.height) || state.region.height <= 0) {
+    throw new Error(`${pageId}/${state.key} region.width/height 必须是正数`);
+  }
+  if (state.sourceType && !['structured', 'composite-image'].includes(state.sourceType)) {
+    throw new Error(`${pageId}/${state.key} sourceType 无效: ${state.sourceType}`);
+  }
+  if (Object.prototype.hasOwnProperty.call(state, 'beforeCaptureWaitMs')
+    && (!Number.isFinite(state.beforeCaptureWaitMs) || state.beforeCaptureWaitMs < 0)) {
+    throw new Error(`${pageId}/${state.key} beforeCaptureWaitMs 必须是非负数`);
+  }
   const recipe = normalizedRecipe(state);
   const allowed = new Set(['initial-load', 'source-region', 'interaction']);
   if (!allowed.has(recipe.type)) throw new Error(`${pageId}/${state.key} recipe.type 无效: ${recipe.type}`);
@@ -87,6 +97,27 @@ function validateState(pageId, state) {
   if (recipe.type === 'interaction' && !recipe.actions.length) {
     throw new Error(`${pageId}/${state.key} interaction 必须包含 actions`);
   }
+  recipe.actions.forEach((action, index) => {
+    const label = `${pageId}/${state.key} action#${index + 1}`;
+    if (action.type === 'wait') {
+      if (!Number.isFinite(action.ms) || action.ms < 0) throw new Error(`${label} wait.ms 必须是非负数`);
+      return;
+    }
+    if (action.type !== 'click') throw new Error(`${label} 不支持动作: ${action.type}`);
+    if (Boolean(action.widgetId) === Boolean(action.text)) {
+      throw new Error(`${label} click 必须且只能提供 widgetId 或唯一 text`);
+    }
+    if (Object.prototype.hasOwnProperty.call(action, 'exact') && typeof action.exact !== 'boolean') {
+      throw new Error(`${label} click.exact 必须是布尔值`);
+    }
+    if (Object.prototype.hasOwnProperty.call(action, 'force') && typeof action.force !== 'boolean') {
+      throw new Error(`${label} click.force 必须是布尔值`);
+    }
+    if (Object.prototype.hasOwnProperty.call(action, 'waitAfterMs')
+      && (!Number.isFinite(action.waitAfterMs) || action.waitAfterMs < 0)) {
+      throw new Error(`${label} click.waitAfterMs 必须是非负数`);
+    }
+  });
   return recipe;
 }
 
@@ -119,7 +150,7 @@ async function executeRecipe(page, sourcePage, state, recipe) {
   for (const [index, action] of recipe.actions.entries()) {
     const label = `${sourcePage.id}/${state.key} action#${index + 1}`;
     if (action.type === 'wait') {
-      await page.waitForTimeout(action.ms || 250);
+      await page.waitForTimeout(action.ms ?? 250);
       continue;
     }
     if (action.type !== 'click') throw new Error(`${label} 不支持动作: ${action.type}`);
@@ -138,9 +169,9 @@ async function executeRecipe(page, sourcePage, state, recipe) {
       throw new Error(`${label} click 必须提供 widgetId；仅在文字唯一时才允许 text`);
     }
     await locator.click({ force: action.force !== false });
-    await page.waitForTimeout(action.waitAfterMs || 250);
+    await page.waitForTimeout(action.waitAfterMs ?? 250);
   }
-  if (state.beforeCaptureWaitMs) await page.waitForTimeout(state.beforeCaptureWaitMs);
+  if (state.beforeCaptureWaitMs !== undefined) await page.waitForTimeout(state.beforeCaptureWaitMs);
 }
 
 async function extractSlice(page, region, sliceTop, sliceHeight) {

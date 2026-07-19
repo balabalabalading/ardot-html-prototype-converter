@@ -113,7 +113,7 @@ function stateMap(config) {
     if (pageId === 'defaults' || pageId === 'schemaVersion') continue;
     const states = Array.isArray(entry) ? entry : entry.states;
     if (!Array.isArray(states)) throw new Error(`状态配置 ${pageId} 必须是数组或包含 states[]`);
-    result.set(pageId, states.map((state) => state.key));
+    result.set(pageId, states);
   }
   return result;
 }
@@ -139,7 +139,37 @@ function verifyRecipe(recipe, label) {
     if (Boolean(action.widgetId) === Boolean(action.text)) {
       throw new Error(`${actionLabel} click 必须且只能提供 widgetId 或唯一 text`);
     }
+    if (Object.prototype.hasOwnProperty.call(action, 'exact') && typeof action.exact !== 'boolean') {
+      throw new Error(`${actionLabel} click.exact 必须是布尔值`);
+    }
+    if (Object.prototype.hasOwnProperty.call(action, 'force') && typeof action.force !== 'boolean') {
+      throw new Error(`${actionLabel} click.force 必须是布尔值`);
+    }
+    if (Object.prototype.hasOwnProperty.call(action, 'waitAfterMs')
+      && (!Number.isFinite(action.waitAfterMs) || action.waitAfterMs < 0)) {
+      throw new Error(`${actionLabel} click.waitAfterMs 必须是非负数`);
+    }
   });
+}
+
+function configuredRecipe(state) {
+  if (state.recipe) return {...state.recipe, actions: state.recipe.actions || []};
+  if (Array.isArray(state.actions)) {
+    return {type: state.actions.length ? 'interaction' : 'source-region', actions: state.actions};
+  }
+  return null;
+}
+
+function canonicalJson(value) {
+  if (Array.isArray(value)) return value.map(canonicalJson);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonicalJson(value[key])]));
+  }
+  return value;
+}
+
+function sameRecipe(left, right) {
+  return JSON.stringify(canonicalJson(left)) === JSON.stringify(canonicalJson(right));
 }
 
 function verifyViewport(manifest) {
@@ -152,6 +182,10 @@ function verifyViewport(manifest) {
   const navigation = safeArea.navigation ?? safeArea.miniProgramNav;
   for (const [key, value] of Object.entries({top: safeArea.top, navigation, bottom: safeArea.bottom})) {
     if (!Number.isFinite(value) || value < 0) throw new Error(`safeArea.${key} 必须是非负数`);
+  }
+  const sectionHeight = manifest.evidencePolicy && manifest.evidencePolicy.sectionScreenshotHeight;
+  if (sectionHeight !== undefined && (!Number.isFinite(sectionHeight) || sectionHeight <= 0)) {
+    throw new Error('evidencePolicy.sectionScreenshotHeight 必须是正数');
   }
 }
 
@@ -178,17 +212,25 @@ function verifySourceEvidence(root, state, label, viewportWidth) {
   return {businessTextCount, sourceType};
 }
 
-function verifyArdotEvidence(root, state, label, viewportWidth) {
+function verifyArdotEvidence(root, manifest, state, label, viewportWidth) {
   const ardot = state.ardot || {};
   const sections = Array.isArray(ardot.sectionScreenshots) ? ardot.sectionScreenshots : [];
+  const sectionFrameIds = ardot.sectionFrameIds;
+  if (sectionFrameIds !== undefined) {
+    if (!Array.isArray(sectionFrameIds)) throw new Error(`${label} ardot.sectionFrameIds 必须是数组`);
+    if (sectionFrameIds.length !== sections.length) {
+      throw new Error(`${label} sectionFrameIds 与 sectionScreenshots 数量必须一致`);
+    }
+  }
   if (ardot.screenshot) verifyImageEvidence(root, ardot.screenshot, `${label} ardot.screenshot`, viewportWidth);
   const sectionMinimumWidth = Math.max(100, Math.floor(viewportWidth / 2));
   sections.forEach((file, index) => verifyImageEvidence(
     root, file, `${label} ardot.sectionScreenshots[${index}]`, sectionMinimumWidth,
   ));
   if (!ardot.screenshot && sections.length === 0) throw new Error(`${label} 缺少 Ardot 截图证据`);
-  if (Number.isFinite(ardot.height) && ardot.height > 2000 && sections.length === 0) {
-    throw new Error(`${label} 高度 ${ardot.height}px，必须提供 sectionScreenshots`);
+  const sectionHeight = (manifest.evidencePolicy && manifest.evidencePolicy.sectionScreenshotHeight) || 2000;
+  if (Number.isFinite(ardot.height) && ardot.height > sectionHeight && sections.length === 0) {
+    throw new Error(`${label} 高度 ${ardot.height}px，超过阈值 ${sectionHeight}px，必须提供 sectionScreenshots`);
   }
 }
 
@@ -203,13 +245,19 @@ function verifyCompletedState(root, manifest, state, label, screenIds) {
   const widthMatches = verification.screenWidth === manifest.viewport.width
     || (manifest.viewport.width === 375 && verification.width375 === true);
   if (!widthMatches) throw new Error(`${label} Screen 宽度必须等于 viewport.width=${manifest.viewport.width}`);
-  if (verification.clipsContent !== false) throw new Error(`${label} verification.clipsContent 必须为 false`);
-  if (verification.scrollContainer !== false) throw new Error(`${label} verification.scrollContainer 必须为 false`);
+  if (Object.prototype.hasOwnProperty.call(verification, 'clipsContent')
+    && verification.clipsContent !== false) {
+    throw new Error(`${label} verification.clipsContent 必须为 false`);
+  }
+  if (Object.prototype.hasOwnProperty.call(verification, 'scrollContainer')
+    && verification.scrollContainer !== false) {
+    throw new Error(`${label} verification.scrollContainer 必须为 false`);
+  }
   const sourceEvidence = verifySourceEvidence(root, state, label, manifest.viewport.width);
   if (sourceEvidence.businessTextCount > 0 && verification.semantic !== true) {
     throw new Error(`${label} 有业务文本但未通过语义验证`);
   }
-  verifyArdotEvidence(root, state, label, manifest.viewport.width);
+  verifyArdotEvidence(root, manifest, state, label, manifest.viewport.width);
 }
 
 function main() {
@@ -236,16 +284,21 @@ function main() {
       throw new Error(`${pageLabel} 缺少 sourcePageId/pageName/path/pageType/ardotPageId 字段`);
     }
     if (!page.path.endsWith(page.pageName)) throw new Error(`${pageLabel} path 必须以完整 pageName 结尾`);
+    if (Object.prototype.hasOwnProperty.call(page, 'ardotPageName')
+      && (typeof page.ardotPageName !== 'string' || !page.ardotPageName.trim())) {
+      throw new Error(`${pageLabel} ardotPageName 必须是非空字符串`);
+    }
     if (!STATUS_ENUMS.has(page.status)) throw new Error(`${pageLabel} status 无效: ${page.status}`);
     if (page.status === 'completed' && !page.ardotPageId) throw new Error(`${pageLabel} completed 时必须有 ardotPageId`);
     if (!Array.isArray(page.states) || page.states.length === 0) throw new Error(`${pageLabel} 必须包含 states[]`);
     const stateKeys = page.states.map((state) => state.key);
     if (new Set(stateKeys).size !== stateKeys.length) throw new Error(`${pageLabel} state.key 重复`);
     if (configuredStates) {
-      const expected = configuredStates.get(page.sourcePageId);
-      if (!expected) throw new Error(`${pageLabel} 未出现在状态配置中`);
-      if (JSON.stringify(expected) !== JSON.stringify(stateKeys)) {
-        throw new Error(`${pageLabel} 状态与配置不一致: expected=${expected.join(',')} actual=${stateKeys.join(',')}`);
+      const configured = configuredStates.get(page.sourcePageId);
+      if (!configured) throw new Error(`${pageLabel} 未出现在状态配置中`);
+      const expectedKeys = configured.map((state) => state.key);
+      if (JSON.stringify(expectedKeys) !== JSON.stringify(stateKeys)) {
+        throw new Error(`${pageLabel} 状态与配置不一致: expected=${expectedKeys.join(',')} actual=${stateKeys.join(',')}`);
       }
     }
     for (const state of page.states) {
@@ -253,6 +306,17 @@ function main() {
       const label = `${pageLabel}/${state.key || '?'}`;
       if (!state.key || !state.label) throw new Error(`${label} 缺少 key/label`);
       verifyRecipe(state.interactionRecipe, label);
+      if (configuredStates) {
+        const configured = configuredStates.get(page.sourcePageId)
+          .find((candidate) => candidate.key === state.key);
+        const expectedRecipe = configuredRecipe(configured);
+        if (expectedRecipe) {
+          verifyRecipe(expectedRecipe, `${label} 状态配置`);
+          if (!sameRecipe(expectedRecipe, state.interactionRecipe)) {
+            throw new Error(`${label} interactionRecipe 与状态配置 recipe 不一致`);
+          }
+        }
+      }
       if (page.status === 'completed') verifyCompletedState(projectRoot, manifest, state, label, screenIds);
     }
     if (page.status === 'completed') {

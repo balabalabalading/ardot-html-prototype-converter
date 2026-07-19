@@ -15,11 +15,11 @@
 
 - 先通过 Playwright 或等价浏览器流程渲染源原型，再从 element JSON 和截图重建。
 - 先判断平台：PC 普通页使用单 `PageFrame`，弹窗页允许多个完整 `PageFrame/<状态>` 横向平铺；移动端允许多个 `Screen/<状态>` 横向平铺。
-- 移动端按状态隔离取证，过滤隐藏祖先节点，支持初始状态、并排状态稿和交互状态。
+- 移动端按状态等价类取证，过滤隐藏祖先节点，支持初始状态、并排状态稿和交互状态，避免默认枚举低价值状态组合。
 - 移动端 Screen 固定项目视口宽度、内容撑高，不滚动、不裁切；超长页面按 Section 截图验证。
-- 页面使用 auto layout，并按业务角色映射当前 Ardot 文件中的本地适配组件；不直接搬运 DOM 绝对坐标，也不用 Text/Rectangle 模拟交互控件。
+- 源证据和项目约定优先于通用默认值；页面使用 auto layout，并只为本批实际业务角色建立最小本地组件映射。
 - 根节点的本地 `AnnotationLayer` 批注实例可原样保留，并从业务结构与语义校验中排除。
-- 多页面批次逐页完成构建、回读、截图和 Manifest 更新，避免跨页节点失效后集中返工。
+- 已知存在跨页节点失效时使用严格单页事务；跨页引用稳定时允许受控小批次，但不批量遗留空 page。
 - 保留逐状态原始截图，并用缩略视觉对照图一次检查多个源图/结果图；只有异常项再展开原图。
 - Manifest v2 只有在结构、语义和视觉三层验证通过后才允许标记 `completed`。
 
@@ -68,7 +68,7 @@ ardot-html-prototype-converter/
 使用 $ardot-html-prototype-converter 将 PC 或移动端 Axure/HTML 原型转换为可编辑、可验证的 Ardot 原型。
 ```
 
-Agent 会先读取 `SKILL.md`，再按平台和页面类型加载必要的 workflow、规范、检查清单和失败模式。移动端可先用 `probe_mobile_regions.js` 区分业务区域与批注占宽，再从 `assets/` 模板建立状态配置与 Manifest；通用脚本通过 CLI 参数接收项目路径，不包含项目专属页面 ID 或业务字段。
+Agent 会先读取 `SKILL.md`，再按平台和页面类型加载必要的 workflow 与规范；检查清单只用于审查/交接，失败模式只在出现异常时加载。移动端可先用 `probe_mobile_regions.js` 区分业务区域与批注占宽，再从 `assets/` 模板建立状态配置与 Manifest；通用脚本通过 CLI 参数接收项目路径，不包含项目专属页面 ID 或业务字段。
 
 ### 视觉对照图
 
@@ -133,11 +133,11 @@ A Codex Skill for converting Axure/HTML exports into editable, verifiable Ardot 
 
 - Render source HTML in a browser before rebuilding from element JSON and screenshots.
 - Route by platform: ordinary PC pages use one `PageFrame`, while dialog pages may lay out complete `PageFrame/<state>` frames side by side; multiple `Screen/<state>` frames may coexist on a mobile Ardot page.
-- Isolate mobile states, exclude hidden-ancestor nodes, and support initial, source-region, and interaction recipes.
+- Capture representative mobile state classes, exclude hidden-ancestor nodes, and support initial, source-region, and interaction recipes without defaulting to low-value state combinations.
 - Keep mobile screens at the project viewport width with content-driven height, no scroll container, and no clipping; use Section screenshots for long-page evidence.
-- Use auto layout and map semantic control roles to local Ardot adapter components instead of copying DOM coordinates or drawing interactive controls with text and rectangles.
+- Prefer source evidence and project conventions over generic defaults; use auto layout and create only the local component-role mappings needed by the current batch.
 - Preserve root-level local `AnnotationLayer` instances while excluding them from business structure and semantic validation.
-- Complete each page's build, readback, screenshot, and Manifest update before switching to the next page in a batch.
+- Use strict per-page transactions when cross-page node resolution is unstable; otherwise allow controlled small batches without leaving empty pages behind.
 - Keep original state screenshots while reviewing multiple source/result pairs through compact visual review sheets; open full-resolution images only for anomalies.
 - Mark Manifest v2 pages `completed` only after structure, semantics, and visuals all pass.
 

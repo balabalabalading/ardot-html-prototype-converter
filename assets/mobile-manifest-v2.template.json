@@ -2,7 +2,6 @@
   "schemaVersion": 2,
   "system": "系统名称",
   "platform": "mobile",
-  "completedPages": 0,
   "viewport": {
     "width": 375,
     "heightMode": "content-driven",
@@ -15,20 +14,16 @@
     "navigation": 44,
     "bottom": 34
   },
-  "statusEnums": [
-    "not_started",
-    "rendered",
-    "sample_ready",
-    "completed",
-    "needs_rebuild",
-    "blocked"
-  ],
+  "evidencePolicy": {
+    "sectionScreenshotHeight": 2000
+  },
   "pages": [
     {
       "sourcePageId": "source-page-id",
-      "pageName": "页面名称",
-      "path": "系统 / 模块 / 页面名称",
+      "pageName": "源页面名称",
+      "path": "系统 / 模块 / 源页面名称",
       "pageType": "分步表单",
+      "ardotPageName": "模块-源页面名称",
       "ardotPageId": null,
       "status": "not_started",
       "states": [
@@ -45,6 +40,7 @@
           "ardot": {
             "height": null,
             "screenshot": null,
+            "sectionFrameIds": [],
             "sectionScreenshots": []
           },
           "verification": {
@@ -52,9 +48,7 @@
             "semantic": false,
             "visual": false,
             "contentNonEmpty": false,
-            "screenWidth": 375,
-            "clipsContent": false,
-            "scrollContainer": false
+            "screenWidth": 375
           }
         }
       ]
