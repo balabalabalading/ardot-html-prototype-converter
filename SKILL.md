@@ -10,7 +10,7 @@ description: 将 Axure 或 HTML 原型导出物转换为可编辑的 Ardot 原�
 ## 按需读取
 
 1. 转换前读取 `references/workflow.md`。
-2. 目标系统没有既有交接文档或 manifest、用户称其为全新系统、或系统简称无法直接映射到 HTML 时，读取 `references/system-discovery.md`，先完成系统发现与初始化。
+2. 目标系统没有既有交接文档或 manifest、用户称其为全新系统、或系统简称无法直接映射到 HTML 时，读取 `references/system-discovery.md`，先完成系统发现与初始化；新系统初始化时按 `references/design-tokens.md` 完成设计令牌初始化。
 3. 创建或修复页面时读取 `references/page-specs/common.md`，再只读取对应平台规范：
    - PC：按主体读取 `references/page-specs/pc-list-page.md`、`references/page-specs/pc-form-page.md`、`references/page-specs/pc-detail-page.md` 或 `references/page-specs/pc-report-page.md`；存在真实弹窗时追加 `references/page-specs/pc-dialog.md`。
    - 移动端：读取 `references/page-specs/mobile.md`。

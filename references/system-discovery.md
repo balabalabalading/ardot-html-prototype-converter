@@ -74,4 +74,14 @@ status
 
 随后通过 HTTP 渲染首个模块的代表页，确认平台、导航和页面结构。检查目标 Ardot 文件的现有组件；能复用则建立最小角色映射，不能复用时依据真实导航创建该系统所需组件。不得在源导航取证前臆造系统 sidepanel。
 
+## 7. 初始化设计令牌
+
+为目标 Ardot 文件创建统一设计令牌变量（新系统页面填充/描边/间距绑定所需，避免缺变量用等价值代替）：
+
+1. 读取 `references/design-tokens.md`，按其“变量来源”确定本项目令牌来源：
+   - 项目已有同一套转换的 Ardot 文件（如其他已建系统）→ 从其 `fetch_variables` 提取变量集的 name/type/value，`apply_variables` 到新文件；
+   - 或项目在 `--project-root` 提供 `design-tokens.json` → 读取后 `apply_variables` 创建。
+2. `apply_variables` 创建后，用 `fetch_variables` 校验变量集与变量齐全；缺失则重跑。
+3. 后续页面以本文件变量 ID 绑定填充/描边/间距（变量名以项目令牌实际命名为准）。
+
 完成这些步骤后回到 `workflow.md` 的“建立本批计划”，并继续源状态取证；创建任何 Ardot 业务节点前仍必须满足源证据硬约束。
