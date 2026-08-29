@@ -32,24 +32,12 @@ Screen/<状态>                 固定宽度，内容撑高
 - 弹窗状态保留完整页面上下文、遮罩和弹窗；不要只放悬空卡片。
 - 组件不适配时调整或新增当前批次需要的组件；不能通过改列数、换顺序、删字段或压缩正文迁就组件。
 
-## 状态证据
+## 变量与视觉
 
-每个纳入状态保存：
-
-```text
-out/elements/<pageId>/<state>.json
-out/screenshots/<pageId>/<state>.png
-out/annotations/<pageId>.json
-```
-
-提取时：
-
-- 只保留自身及祖先可见、尺寸非零的业务叶子 widget，检查 display、visibility、opacity、hidden 与 aria-hidden。
-- 按文本、坐标和尺寸去重；图片和输入角色可增加稳定 key。
-- 产品批注单独归档，不计入业务节点或业务文本；不用固定 y 阈值划分导航、正文和底栏。
-- 每个交互状态重新加载页面后执行配方；widget ID 优先，文字定位必须严格唯一。
-
-`businessTextCount=0` 默认视为取证失败。只有源状态确实为不可拆分图片时，才标记 `sourceType: composite-image`，并同时保留非空截图和可见图片节点；能结构化的导航、标题和操作仍应重建。
+- 构建前通过 Ardot MCP 读取当前文件变量、本地组件和一个结构相近的已验证 Screen。变量、组件和节点 ID 只在当前文件内使用。
+- 颜色、间距、圆角、描边和安全区等优先绑定当前文件已有变量；字体、字号、行高和控件尺寸优先沿用当前文件同类组件或已验证 Screen。不存在适用值时按源证据还原。
+- 页面边距、区块间距、字段高度和卡片样式保持源稿层级与当前文件一致，不在通用规范中硬编码另一套设计值。
+- 文本保持可编辑，按源稿处理换行、省略、对齐和长内容；不得缩小到不可读、裁切业务内容或用复合图片替代可结构化内容。
 
 ## 本地组件
 
@@ -59,80 +47,41 @@ out/annotations/<pageId>.json
 - 接口不支持 `COMPONENT_SET` 或组件属性时，可以使用独立类型组件，并在创建实例时完成后代覆盖。
 - `potentialIssues` 或“后代未找到”只是告警：窄读实例实际可见值并结合截图判断；文本覆盖成功不代表嵌套 SVG 已替换。
 
-## 模板与长页
+## 主体页面合同
+
+### 列表与集合
+
+- 重复项使用命名 Row、Card 或当前文件本地列表组件；标题、摘要、状态、数值和操作保持独立可编辑节点。
+- 保留源稿的列表密度、分隔方式、卡片层级和空态。复杂 PC 表格不得直接压缩成移动端窄表，除非源稿本身如此呈现。
+
+### 表单与操作
+
+- 每个字段保留独立 label、控件、帮助/错误文本和单位；列数、字段顺序、必填、只读、禁用及已填状态按源证据重建。
+- 多行文本、上传、选择器、说明和复合字段由内容撑高。主要操作、次要操作和危险操作保持源稿顺序与状态。
+
+### 详情与结果
+
+- 信息按源稿的 Section 或 Card 分组，label、value、状态、时间、金额和说明分别保留；长值按源稿换行或撑高。
+- 时间轴、步骤、统计或结果反馈只在源稿存在时创建，不根据页面名称补造信息层级。
+
+### 弹窗与反馈
+
+- 弹窗、确认、错误和空态保留完整 Screen 上下文、遮罩与可见操作；尺寸、间距和按钮顺序优先复用当前文件同类组件，否则按源证据还原。
+- 仅状态颜色或短文案变化可使用代表 Screen 加组件级验证；结构、字段或操作变化必须有独立 Screen。
+
+## 模板与长页布局
 
 - 状态签名、业务文本、字段顺序、按钮和区块顺序一致时可复用结构；各页仍保留自己的证据和目标截图。
 - Ardot 中始终保留一个连续 Screen，不因截图限制拆成多个页面。
-- 截图工具无法输出完整长页、出现黑图或截断时，按业务 Section 分段取证；阈值读取 manifest 的 `evidencePolicy.sectionScreenshotHeight`，未配置时验证器兼容回退到 `2000`。
-- manifest 保存 `sectionScreenshots`；需要后续重新定位节点时同时保存对应 `sectionFrameIds`。批量截图必须使用工具返回的 nodeId → path 映射。
-- 截图目标使用 Screen 或业务 Section，不使用 page ID 作为降级证据。
-
-## 状态配方接口
-
-从 `assets/mobile-states.template.json` 建立配置。每个状态必须有 `region` 和 `recipe`：
-
-```json
-{
-  "key": "default",
-  "label": "默认",
-  "sourceType": "structured",
-  "region": {"x": 0, "y": 0, "width": 375, "height": 900},
-  "recipe": {"type": "initial-load", "actions": []},
-  "beforeCaptureWaitMs": 0
-}
-```
-
-`recipe.type`：
-
-- `initial-load`：初始状态，actions 为空。
-- `source-region`：源稿并排区域，actions 为空。
-- `interaction`：重载后执行一个或多个 actions。
-
-支持的 action：
-
-```json
-{"type":"click","widgetId":"u123","waitAfterMs":250}
-{"type":"click","text":"申请详情","exact":true,"force":true,"waitAfterMs":250}
-{"type":"wait","ms":300}
-```
-
-`ms`、`waitAfterMs` 和 `beforeCaptureWaitMs` 必须是非负数；`exact`、`force` 必须是布尔值。遗留的无 recipe 配置仍由脚本兼容，但新配置必须显式声明。
-
-## Manifest v2
-
-从 `assets/mobile-manifest-v2.template.json` 建立。字段约定：
-
-- `pageName/path` 保存源 page 名和完整源 path；`ardotPageName/ardotPageId` 保存目标页面。
-- `states[]` 保存 key、label、Screen ID、配方、源证据、Ardot 截图和验证结果。
-- `ardot.screenshot` 为整页证据；长页使用 `sectionScreenshots`，`sectionFrameIds` 按需保存。
-- `verification` 保存 structure、semantic、visual、contentNonEmpty 和实际 screenWidth。无滚动与不裁切是 manifest 级视口契约；旧 manifest 中的状态级同名字段继续兼容。
-- `completedPages` 是可选派生字段；`statusEnums` 不写入 manifest，枚举由验证器定义。
-
-页面状态：
-
-- `not_started`：未开始。
-- `rendered`：源状态证据已生成。
-- `sample_ready`：样板结构已构建，尚未完成三层验证。
-- `completed`：所有状态完成结构、语义、视觉和非空检查。
-- `needs_rebuild`：证据存在，但当前结构或组件无法可靠还原。
-- `blocked`：缺少权限、接口能力或关键源证据。
-
-只有所有纳入状态通过验证且 `contentNonEmpty=true`，页面才能标记 `completed`。
-
-## 通用脚本
-
-```bash
-node <skill>/scripts/probe_mobile_regions.js --project-root . --base-url <url> --page-manifest <file> --page-id <id>
-node <skill>/scripts/render_mobile_states.js --project-root . --base-url <url> --page-manifest <file> --state-config <file> --output-root out
-node <skill>/scripts/summarize_mobile_states.js --project-root . --elements-root out/elements <page-id>
-node <skill>/scripts/validate_mobile_manifest.js --project-root . --manifest <file> --state-config <file>
-node <skill>/scripts/build_visual_review_sheet.js --project-root . --manifest <file> --output-root out/visual-review
-```
+- 长页仍保持清晰的 Section 层级和连续阅读顺序；截图限制、Section 取证和 manifest 记录见 `mobile-evidence.md`。
 
 ## 完成门槛
 
 - 源状态证据非空，动态状态未混入隐藏节点。
 - Screen 宽度、内容撑高、正文与底栏顺序符合项目视口契约。
 - 可见字段、按钮、样例值、列数、分组、顺序和信息层级与源状态一致。
+- 当前文件变量和本地组件的实际绑定或覆盖可回读，没有跨文件 ID 或默认占位内容。
 - 本地组件实例可编辑，图标为真实 SVG，组件告警已通过实际值验证。
 - 整页或 Section 截图覆盖完整；`capture_layout`、语义对照和视觉检查均通过。
+
+状态取证、配方、manifest 字段、长页截图与验证脚本统一见 `mobile-evidence.md`。
