@@ -89,3 +89,9 @@
 **表现**：没有 overflow/overlap，但 Screen 或 Content 为空，manifest 仍标记完成。
 
 **处理**：对照源 element JSON，要求 `contentNonEmpty=true`，并同时通过结构、语义和视觉验证。几何检查不能证明业务内容存在。
+
+## MCP 截图/导出渲染陈旧栅格
+
+**表现**：`batch_edit` 对实例内部节点（如 `instanceId;childId` 的文本覆盖）返回成功、完整路径 `batch_read` 回读数据也正确，但 `capture_screenshot` / `export_nodes` 渲染出的仍是组件默认文案或旧布局；画布端人工查看则正常。
+
+**处理**：数据层与渲染层分开判断。以完整路径 `batch_read` 的回读数据为正确性依据，几何以 `capture_layout` 为准；不因截图陈旧而重复修改数据，也不中断流程等刷新。交付存档截图若仍陈旧，请用户在画布端切页/刷新后再截一次，并在交接文档注明该限制。

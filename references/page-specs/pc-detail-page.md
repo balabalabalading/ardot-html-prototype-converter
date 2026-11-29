@@ -15,7 +15,10 @@ Content
 ```
 
 - 每个逻辑信息组使用一个 `InfoCard`；只读字段使用独立 `label + value`，可编辑配置项使用本地控件。
+- InfoCard 的标题、字段列数、跨列关系和空值展示按源稿；字段网格的纵列组织与对齐遵循 `pc-field-grid.md`。源稿值未对齐时，仍按契约做列内对齐，不复制源稿的参差。
 - `InfoCard` 默认是普通 frame；只有当前文件已有稳定卡片组件且结构匹配时才实例化组件。
-- 独立业务区域使用 `Section`，可按源稿包含说明、FilterBar、ActionBar、Table 或 Pagination；不要补造缺失区块，也不要把 Section 塞入 InfoCard。
+- 独立业务区域使用 `Section`，可按源稿包含说明、FilterBar、ActionBar、Table 或 Pagination；不要补造缺失区块，也不要把 Section 塞入 InfoCard。源稿存在的表格 Section（如单据明细）必须保留：构建数据缺失表格时回读 `out/elements/<pageId>.json` 或源截图补齐列、行与合计，不得因抽取器归类为表单而静默丢弃。
+- Sidebar 必须实例化当前系统、当前模块的 sidepanel 组件；不跨系统复用，引用前核对组件内容与模块归属。
+- 状态标签、金额、编号、时间和说明文本保留源稿的信息层级与格式；不因强调视觉效果而改写状态色、单位或数据格式。
 - 表格遵循列表页的目标文件表格契约，字段与样例行来自渲染证据。
 - 状态颜色、字段分组、列数、顺序、标题和操作以源证据为准；padding、圆角和间距服从项目规范。

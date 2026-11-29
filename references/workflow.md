@@ -56,15 +56,17 @@ out/annotations/<pageId>.json
 
 每个交互状态重新加载页面后执行动作；点击优先使用 widget ID，文字定位必须严格唯一。只提取祖先可见、尺寸非零的业务叶子节点，批注单独归档。
 
-优先运行 `scripts/render_mobile_states.js` 和 `scripts/summarize_mobile_states.js`，接口见 `page-specs/mobile.md`。
+优先运行 `scripts/render_mobile_states.js` 和 `scripts/summarize_mobile_states.js`，配方、输出与验证接口见 `page-specs/mobile-evidence.md`。
 
 ## 4. 检查目标文件
 
-编辑前读取 editor state、当前文件组件库、变量和相关现有页面：
+编辑前通过 Ardot MCP 读取 editor state、当前文件组件库、变量和相关现有页面：
 
 - 全量组件库最多读取一次，随后保存本批所需的最小业务角色映射。
+- 当前文件变量最多完整读取一次，随后只保存本批实际使用的变量名与 ID；不得假定其他文件存在相同 ID。
 - 缺少适配组件时，只为当前批次需要的角色建立可复用组件；不要预建整套设计系统。
 - 组件或变量 ID 只在当前 Ardot 文件内有效。
+- 新系统初始化时已按 `system-discovery.md` 创建设计令牌；续做/其他文件若 `fetch_variables` 发现设计令牌变量缺失，按 `references/design-tokens.md` 的机制补建（从参考文件复制或项目侧模板）。
 
 ## 5. 构建
 
