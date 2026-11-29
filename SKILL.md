@@ -1,6 +1,6 @@
 ---
 name: ardot-html-prototype-converter
-description: 将 Axure 或 HTML 原型导出物转换为可编辑的 Ardot 原型文件，并审查或修复已有 Ardot 页面。适用于 PC 与移动端 HTML/Axure 转 Ardot、弹窗与多状态取证、长页重建、本地组件复用、manifest 交接及结构/语义/视觉验证。
+description: 适用于将 Axure 原型导出物转换为可编辑的 Ardot 原型文件。
 ---
 
 # Ardot HTML 原型转换器
