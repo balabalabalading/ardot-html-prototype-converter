@@ -2,17 +2,6 @@
 
 只记录不能从页面规范直接推出、且需要诊断经验的异常。先定位症状，再执行对应最小修复。
 
-## 只搜索系统简称后判定原型不存在
-
-**表现**：仓库中存在大量 HTML，但全文搜索英文简称或内部代号无命中；又因缺少系统交接、manifest 或专属 sidepanel，停止执行并要求用户列出全部模块和页面。
-
-**处理**：
-
-1. 将任务判定为全新系统初始化，读取 `system-discovery.md`。
-2. 定位 Axure 导出根目录和源页面树，解析 page ID、页面名、HTML URL 与完整菜单 path；不要把 HTML 当作互不相关的文件。
-3. 从一级/二级菜单、入口页和真实导航识别系统中文名、范围与模块；系统简称不必出现在源文件中。
-4. 只有页面树解析后仍存在多个合理候选，才向用户展示候选根菜单及证据，请求一次最小确认。不要先询问 sidepanel 名称或完整页面清单。
-
 ## 跨页节点突然不可解析
 
 **表现**：先创建多页后，较早页面的 Screen/PageFrame 报 `Node not found`，但页面树仍显示节点。
@@ -20,8 +9,8 @@
 **处理**：
 
 1. 停止继续创建空 page，重新选中目标页并窄读节点。
-2. 后续切换为严格单页事务：`select:true` → 构建 → 回读 → 布局检查 → 画面节点截图 → manifest。
-3. 重建时保留旧页；替代页通过三层验证后，只删除本轮废弃页。
+2. 后续切换为严格单页事务：按 [转换流程](workflow.md) 逐页完成验证再切页。
+3. 如仍无法解析，记录目标父级与失败路径，保留旧页。
 
 ## page ID 截图为空白
 
@@ -50,7 +39,7 @@
 
 **表现**：后代未找到告警出现后立即重建组件，或文字已正确却仍重复修改；也可能误以为文字成功代表嵌套 SVG 已替换。
 
-**处理**：只对目标实例使用 `batch_read(resolveInstances=true)` 核对实际可见值，再结合截图判断。告警不是失败结论；图标变体使用独立组件，或在组件化前放入正确 SVG。
+**处理**：只对目标实例使用 `batch_read` 脚本 `output(Read(["<instanceId>"], { resolveInstances: true }))` 核对实际可见值，再结合截图判断。告警不是失败结论；图标变体使用独立组件，或在组件化前放入正确 SVG。
 
 ## 复制后修改落在旧节点
 
@@ -66,11 +55,11 @@
 
 ## table column 默认占位行泄漏
 
-**表现**：最终可见区域出现“项目名称”等组件默认文本。
+**表现**：最终可见区域出现「项目名称」等组件默认文本。
 
 **处理**：补齐所有可见真实行，按当前文件表格契约设置可见高度和裁切，再截图确认。只深读一个代表列的 header/cell 路径，后续复用。
 
-`capture_layout` 报列实例超出 Table bounds 不等于占位文本可见；先检查最终截图，不要仅凭 warning 清空默认行或修改组件变体。
+`CaptureLayout` 报列实例超出 Table bounds 不等于占位文本可见；先检查最终截图，不要仅凭 warning 清空默认行或修改组件变体。
 
 ## 为通过截图而隐藏真实结构
 
@@ -84,8 +73,20 @@
 
 **处理**：默认失败。只有显式 `source.type=composite-image` 且同时存在源截图和可见图片节点时允许继续；Ardot 中仍保留完整状态，能结构化的导航、标题和操作不得省略。
 
-## 空页面通过 `capture_layout`
+## 空页面通过 `CaptureLayout`
 
 **表现**：没有 overflow/overlap，但 Screen 或 Content 为空，manifest 仍标记完成。
 
 **处理**：对照源 element JSON，要求 `contentNonEmpty=true`，并同时通过结构、语义和视觉验证。几何检查不能证明业务内容存在。
+
+## MCP 截图或导出仍使用陈旧栅格缓存
+
+当实例覆盖成功但 `capture_screenshot` 或 `export_nodes` 仍显示旧文案时，在 `batch_read` 按完整路径核实实际数据：
+
+```js
+const node = Read(["<instanceId>;<childId>"], { resolveInstances: true })
+output(node, "actual")
+output(CaptureLayout("<frameId>", { problemsOnly: false }), "layout")
+```
+
+数据以 `Read` 为准，几何以 `CaptureLayout` 为准。两者正确时不要反复写入。切页或刷新画布后重新截取受影响区域，仍陈旧时记录限制并继续其他页。缺少有效视觉证据的状态留待复核，不能标记完成。
